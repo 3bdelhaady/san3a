@@ -1,4 +1,4 @@
-package com.san3a.san3a
+package com.san3a.app
 
 import io.flutter.embedding.android.FlutterActivity
 

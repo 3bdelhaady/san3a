@@ -57,3 +57,10 @@ All money math is in `lib/data/ledger.dart`, pure and unit tested, so it can mov
 ## Planned data model for Firebase (next step, for discussion)
 
 Collections: `users`, `craftsmen`, `requests` (with `offers` and `messages` subcollections or separate collections), `complaints`, `ledger`, `config` (commission, specialties, areas). Not final.
+
+## App identity
+
+- Android `applicationId` and `namespace`: `com.san3a.app` (`MainActivity` is in `android/app/src/main/kotlin/com/san3a/app/`).
+- iOS bundle identifier: `com.san3a.app` (tests target: `com.san3a.app.RunnerTests`).
+- Launcher name on both platforms: the Arabic app name, set in `AndroidManifest.xml` (`android:label`) and `Info.plist` (`CFBundleDisplayName`).
+- Register the Firebase Android and iOS apps with `com.san3a.app`.
