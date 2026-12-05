@@ -94,9 +94,10 @@ GoRouter buildRouter(AppState state) {
         final onboarding =
             loc == Routes.craftsmanSignup || loc == Routes.craftsmanStatus;
         // Only approved craftsmen see requests, work and chats.
-        if (!approved && (loc.startsWith('/craftsman') && !onboarding ||
-            loc.startsWith('/chat') ||
-            loc.startsWith('/rate'))) {
+        if (!approved &&
+            (loc.startsWith('/craftsman') && !onboarding ||
+                loc.startsWith('/chat') ||
+                loc.startsWith('/rate'))) {
           return home;
         }
         if (approved && onboarding) return home;
@@ -152,65 +153,84 @@ GoRouter buildRouter(AppState state) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => RoleShell(shell: shell, items: userNav),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Routes.userHome,
-              builder: (_, _) => const UserRequestsScreen(),
-              routes: [
-                GoRoute(
-                  path: ':id',
-                  builder: (_, s) =>
-                      UserRequestScreen(requestId: s.pathParameters['id']!),
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.userHome,
+                builder: (_, _) => const UserRequestsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, s) =>
+                        UserRequestScreen(requestId: s.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.userChats,
-                builder: (_, _) => const ChatsListScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
+                builder: (_, _) => const ChatsListScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.userProfile,
-                builder: (_, _) => const ProfileScreen(roleLabel: 'عميل')),
-          ]),
+                builder: (_, _) => const ProfileScreen(roleLabel: 'عميل'),
+              ),
+            ],
+          ),
         ],
       ),
 
       // ----------------------------------------------------- craftsman
       StatefulShellRoute.indexedStack(
-        builder: (_, _, shell) =>
-            RoleShell(shell: shell, items: craftsmanNav),
+        builder: (_, _, shell) => RoleShell(shell: shell, items: craftsmanNav),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Routes.craftsmanHome,
-              builder: (_, _) => const IncomingRequestsScreen(),
-              routes: [
-                GoRoute(
-                  path: ':id',
-                  builder: (_, s) => CraftsmanRequestScreen(
-                      requestId: s.pathParameters['id']!),
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.craftsmanHome,
+                builder: (_, _) => const IncomingRequestsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, s) => CraftsmanRequestScreen(
+                      requestId: s.pathParameters['id']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.craftsmanWork,
-                builder: (_, _) => const MyWorkScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
+                builder: (_, _) => const MyWorkScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.craftsmanChats,
-                builder: (_, _) => const ChatsListScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
+                builder: (_, _) => const ChatsListScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.craftsmanProfile,
-                builder: (_, _) => const ProfileScreen(roleLabel: 'صنايعي')),
-          ]),
+                builder: (_, _) => const ProfileScreen(roleLabel: 'صنايعي'),
+              ),
+            ],
+          ),
         ],
       ),
 
@@ -218,40 +238,55 @@ GoRouter buildRouter(AppState state) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => RoleShell(shell: shell, items: adminNav),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.adminHome,
-                builder: (_, _) => const AdminDashboardScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
+                builder: (_, _) => const AdminDashboardScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.adminCraftsmen,
-                builder: (_, _) => const AdminCraftsmenScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
+                builder: (_, _) => const AdminCraftsmenScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.adminRequests,
-                builder: (_, _) => const AdminRequestsScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
+                builder: (_, _) => const AdminRequestsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.adminComplaints,
-                builder: (_, _) => const AdminComplaintsScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Routes.adminSettings,
-              builder: (_, _) => const AdminSettingsScreen(),
-            ),
-            GoRoute(
-              path: Routes.adminSpecialties,
-              builder: (_, _) => const CatalogScreen(kind: CatalogKind.specialties),
-            ),
-            GoRoute(
-              path: Routes.adminAreas,
-              builder: (_, _) => const CatalogScreen(kind: CatalogKind.areas),
-            ),
-          ]),
+                builder: (_, _) => const AdminComplaintsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.adminSettings,
+                builder: (_, _) => const AdminSettingsScreen(),
+              ),
+              GoRoute(
+                path: Routes.adminSpecialties,
+                builder: (_, _) =>
+                    const CatalogScreen(kind: CatalogKind.specialties),
+              ),
+              GoRoute(
+                path: Routes.adminAreas,
+                builder: (_, _) => const CatalogScreen(kind: CatalogKind.areas),
+              ),
+            ],
+          ),
         ],
       ),
     ],

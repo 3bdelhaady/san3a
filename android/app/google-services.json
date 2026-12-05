@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "659716048237",
+    "project_id": "san3a-6c386",
+    "storage_bucket": "san3a-6c386.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:659716048237:android:a36ba663c15b3552260664",
+        "android_client_info": {
+          "package_name": "com.san3a.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpv6oucHjly6O7TpD_MWodDoG4NhvFq-E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

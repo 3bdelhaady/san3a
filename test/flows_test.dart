@@ -4,8 +4,11 @@ import 'package:san3a/app.dart';
 import 'package:san3a/data/app_state.dart';
 import 'package:san3a/data/models.dart';
 
-Future<void> signIn(WidgetTester t, String enterKey,
-    {String phone = '01012345678'}) async {
+Future<void> signIn(
+  WidgetTester t,
+  String enterKey, {
+  String phone = '01012345678',
+}) async {
   await t.tap(find.byKey(Key(enterKey)));
   await t.pumpAndSettle();
   await t.enterText(find.byKey(const Key('phone-field')), phone);
@@ -51,8 +54,9 @@ void main() {
     expect(find.byKey(const Key('otp-field')), findsNothing);
   });
 
-  testWidgets('user: sign in, pick an offer, payment online is disabled',
-      (t) async {
+  testWidgets('user: sign in, pick an offer, payment online is disabled', (
+    t,
+  ) async {
     t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -100,10 +104,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('وسط البلد').last);
     await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('description-field')),
-        'باب الغرفة مش بيقفل كويس');
-    await t.tap(find.byKey(const Key('add-photo')));
-    await t.pumpAndSettle();
+    await t.enterText(
+      find.byKey(const Key('description-field')),
+      'باب الغرفة مش بيقفل كويس',
+    );
     await t.tap(find.byKey(const Key('submit-request')));
     await t.pumpAndSettle();
 
@@ -111,7 +115,6 @@ void main() {
     final r = s.myRequests.first;
     expect(r.specialtyId, 's3');
     expect(r.areaId, 'a1');
-    expect(r.photoCount, 1);
   });
 
   testWidgets('craftsman: incoming list is filtered, send an offer', (t) async {
@@ -152,15 +155,17 @@ void main() {
     expect(find.text('35 ج.م'), findsOneWidget);
   });
 
-  testWidgets('admin: approve a craftsman and change the commission',
-      (t) async {
+  testWidgets('admin: approve a craftsman and change the commission', (
+    t,
+  ) async {
     t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     final s = AppState();
     await t.pumpWidget(app(s));
     await t.pumpAndSettle();
-    await signIn(t, 'enter-admin');
+    s.signIn(Role.admin, '01000000009');
+    await t.pumpAndSettle();
 
     await t.tap(find.text('الصنايعية').last);
     await t.pumpAndSettle();
@@ -198,8 +203,9 @@ void main() {
     expect(find.byKey(const Key('enter-user')), findsOneWidget);
   });
 
-  testWidgets('craftsman signup: new number registers and waits for approval',
-      (t) async {
+  testWidgets('craftsman signup: new number registers and waits for approval', (
+    t,
+  ) async {
     t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -219,8 +225,6 @@ void main() {
     await t.enterText(find.byKey(const Key('signup-name')), 'سامي محمود');
     await t.tap(find.byKey(const Key('signup-specialty-s3')));
     await t.tap(find.byKey(const Key('signup-area-a1')));
-    await t.tap(find.byKey(const Key('signup-id-photo')));
-    await t.tap(find.byKey(const Key('signup-personal-photo')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('signup-submit')));
     await t.pumpAndSettle();
@@ -261,7 +265,8 @@ void main() {
     final s = AppState();
     await t.pumpWidget(app(s));
     await t.pumpAndSettle();
-    await signIn(t, 'enter-admin');
+    s.signIn(Role.admin, '01000000009');
+    await t.pumpAndSettle();
     await t.tap(find.text('الصنايعية').last);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('reject-c4')));
@@ -339,8 +344,9 @@ void main() {
     expect(find.byKey(const Key('send-offer')), findsOneWidget);
   });
 
-  testWidgets('expired request shows a badge and reopens with one tap',
-      (t) async {
+  testWidgets('expired request shows a badge and reopens with one tap', (
+    t,
+  ) async {
     t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);

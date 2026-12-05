@@ -52,7 +52,11 @@ class StatusBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-            color: fg, fontSize: 12, fontWeight: FontWeight.w700, height: 1.4),
+          color: fg,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          height: 1.4,
+        ),
       ),
     );
   }
@@ -167,9 +171,10 @@ class SectionTitle extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(text,
-                style: const TextStyle(
-                    fontSize: 17, fontWeight: FontWeight.w800)),
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
           ),
           ?trailing,
         ],
@@ -193,9 +198,11 @@ class EmptyState extends StatelessWidget {
           children: [
             Icon(icon, size: 44, color: AppColors.gray500),
             const SizedBox(height: 12),
-            Text(text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.gray700, fontSize: 16)),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.gray700, fontSize: 16),
+            ),
           ],
         ),
       ),
@@ -223,68 +230,17 @@ class InfoNote extends StatelessWidget {
           Icon(icon, size: 20),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text,
-                style: const TextStyle(
-                    fontSize: 14, height: 1.5, color: AppColors.gray700)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Gray square standing for a photo. Real image upload comes with Firebase
-/// Storage.
-class PhotoTile extends StatelessWidget {
-  const PhotoTile({super.key, this.size = 76, this.onRemove});
-  final double size;
-  final VoidCallback? onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: AppColors.gray100,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.gray300),
-          ),
-          child: const Icon(Icons.image_outlined, color: AppColors.gray500),
-        ),
-        if (onRemove != null)
-          PositionedDirectional(
-            top: 2,
-            start: 2,
-            child: GestureDetector(
-              onTap: onRemove,
-              child: Container(
-                width: 22,
-                height: 22,
-                decoration: const BoxDecoration(
-                    color: AppColors.black, shape: BoxShape.circle),
-                child: const Icon(Icons.close, size: 14, color: AppColors.white),
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.5,
+                color: AppColors.gray700,
               ),
             ),
           ),
-      ],
-    );
-  }
-}
-
-class PhotoRow extends StatelessWidget {
-  const PhotoRow({super.key, required this.count});
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    if (count == 0) return const SizedBox.shrink();
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [for (var i = 0; i < count; i++) const PhotoTile()],
+        ],
+      ),
     );
   }
 }
@@ -304,13 +260,16 @@ class InfoRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 92,
-            child: Text(label,
-                style: const TextStyle(color: AppColors.gray700, fontSize: 14)),
+            child: Text(
+              label,
+              style: const TextStyle(color: AppColors.gray700, fontSize: 14),
+            ),
           ),
           Expanded(
-            child: Text(value,
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -335,8 +294,12 @@ void showToast(BuildContext context, String text) {
 }
 
 /// Simple yes/no dialog. Returns true when confirmed.
-Future<bool> confirmDialog(BuildContext context,
-    {required String title, required String body, String yes = S.confirm}) async {
+Future<bool> confirmDialog(
+  BuildContext context, {
+  required String title,
+  required String body,
+  String yes = S.confirm,
+}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -344,10 +307,10 @@ Future<bool> confirmDialog(BuildContext context,
       content: Text(body),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(S.cancel)),
-        TextButton(
-            onPressed: () => Navigator.pop(ctx, true), child: Text(yes)),
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text(S.cancel),
+        ),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(yes)),
       ],
     ),
   );
@@ -437,19 +400,25 @@ class RatingSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (count == 0) {
-      return const Text('جديد · بدون تقييم',
-          style: TextStyle(fontSize: 13, color: AppColors.gray700));
+      return const Text(
+        'جديد · بدون تقييم',
+        style: TextStyle(fontSize: 13, color: AppColors.gray700),
+      );
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         const Icon(Icons.star, size: 16),
         const SizedBox(width: 3),
-        Text(average.toStringAsFixed(1),
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+        Text(
+          average.toStringAsFixed(1),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+        ),
         const SizedBox(width: 4),
-        Text('($count تقييم)',
-            style: const TextStyle(fontSize: 13, color: AppColors.gray700)),
+        Text(
+          '($count تقييم)',
+          style: const TextStyle(fontSize: 13, color: AppColors.gray700),
+        ),
       ],
     );
   }

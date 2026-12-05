@@ -20,7 +20,8 @@ class ChatsListScreen extends StatelessWidget {
       body: threads.isEmpty
           ? const EmptyState(
               icon: Icons.chat_bubble_outline,
-              text: 'مفيش محادثات لسه.\nتقدر تبدأ محادثة من أي عرض.')
+              text: 'مفيش محادثات لسه.\nتقدر تبدأ محادثة من أي عرض.',
+            )
           : ListView.separated(
               itemCount: threads.length,
               separatorBuilder: (_, _) => const Divider(),
@@ -39,15 +40,22 @@ class ChatsListScreen extends StatelessWidget {
                     foregroundColor: AppColors.white,
                     child: Icon(Icons.person_outline),
                   ),
-                  title: Text(title,
-                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  title: Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                   subtitle: Text(
-                      '${state.specialtyName(req.specialtyId)} · ${last.text}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
-                  trailing: Text(timeAgo(last.sentAt),
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.gray500)),
+                    '${state.specialtyName(req.specialtyId)} · ${last.text}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Text(
+                    timeAgo(last.sentAt),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.gray500,
+                    ),
+                  ),
                 );
               },
             ),
@@ -96,13 +104,18 @@ class _ChatScreenState extends State<ChatScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             Text(
-                '${state.specialtyName(req.specialtyId)} · ${money(offer.price)}',
-                style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.gray700)),
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            Text(
+              '${state.specialtyName(req.specialtyId)} · ${money(offer.price)}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: AppColors.gray700,
+              ),
+            ),
           ],
         ),
       ),
@@ -112,7 +125,8 @@ class _ChatScreenState extends State<ChatScreen> {
             child: msgs.isEmpty
                 ? const EmptyState(
                     icon: Icons.chat_bubble_outline,
-                    text: 'ابدأ المحادثة واتفق على التفاصيل.')
+                    text: 'ابدأ المحادثة واتفق على التفاصيل.',
+                  )
                 : ListView.builder(
                     padding: const EdgeInsets.all(16),
                     reverse: true,
@@ -142,7 +156,9 @@ class _ChatScreenState extends State<ChatScreen> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(state),
                       decoration: const InputDecoration(
-                          hintText: 'اكتب رسالة', isDense: true),
+                        hintText: 'اكتب رسالة',
+                        isDense: true,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -150,9 +166,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     key: const Key('chat-send'),
                     onPressed: () => _send(state),
                     style: IconButton.styleFrom(
-                        backgroundColor: AppColors.black,
-                        foregroundColor: AppColors.white,
-                        fixedSize: const Size(48, 48)),
+                      backgroundColor: AppColors.black,
+                      foregroundColor: AppColors.white,
+                      fixedSize: const Size(48, 48),
+                    ),
                     // The send icon mirrors itself in RTL.
                     icon: const Icon(Icons.send),
                   ),
@@ -175,12 +192,15 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       // `start` is the right side in RTL: own messages on the start side.
-      alignment: mine ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
+      alignment: mine
+          ? AlignmentDirectional.centerStart
+          : AlignmentDirectional.centerEnd,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
+        ),
         decoration: BoxDecoration(
           color: mine ? AppColors.black : AppColors.gray100,
           borderRadius: BorderRadius.circular(14),
@@ -188,16 +208,22 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(message.text,
-                style: TextStyle(
-                    color: mine ? AppColors.white : AppColors.black,
-                    height: 1.5,
-                    fontSize: 15)),
+            Text(
+              message.text,
+              style: TextStyle(
+                color: mine ? AppColors.white : AppColors.black,
+                height: 1.5,
+                fontSize: 15,
+              ),
+            ),
             const SizedBox(height: 2),
-            Text(timeAgo(message.sentAt),
-                style: TextStyle(
-                    fontSize: 11,
-                    color: mine ? AppColors.gray300 : AppColors.gray500)),
+            Text(
+              timeAgo(message.sentAt),
+              style: TextStyle(
+                fontSize: 11,
+                color: mine ? AppColors.gray300 : AppColors.gray500,
+              ),
+            ),
           ],
         ),
       ),

@@ -44,16 +44,23 @@ class WelcomeScreen extends StatelessWidget {
                     color: AppColors.black,
                     borderRadius: BorderRadius.circular(22),
                   ),
-                  child: const Icon(Icons.handyman_outlined,
-                      color: AppColors.white, size: 46),
+                  child: const Icon(
+                    Icons.handyman_outlined,
+                    color: AppColors.white,
+                    size: 46,
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
-              const Text(S.appName,
-                  style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900)),
+              const Text(
+                S.appName,
+                style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900),
+              ),
               const SizedBox(height: 6),
-              const Text(S.appTagline,
-                  style: TextStyle(fontSize: 17, color: AppColors.gray700)),
+              const Text(
+                S.appTagline,
+                style: TextStyle(fontSize: 17, color: AppColors.gray700),
+              ),
               const Spacer(flex: 3),
               FilledButton(
                 key: const Key('enter-user'),
@@ -65,12 +72,6 @@ class WelcomeScreen extends StatelessWidget {
                 key: const Key('enter-craftsman'),
                 onPressed: () => context.go(Routes.phone(Role.craftsman)),
                 child: const Text('أنا صنايعي'),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                key: const Key('enter-admin'),
-                onPressed: () => context.go(Routes.phone(Role.admin)),
-                child: const Text('دخول المشرف'),
               ),
             ],
           ),
@@ -94,6 +95,7 @@ class PhoneScreen extends StatefulWidget {
 class _PhoneScreenState extends State<PhoneScreen> {
   final _controller = TextEditingController();
   String? _error;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -101,10 +103,19 @@ class _PhoneScreenState extends State<PhoneScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_busy) return;
     final v = _controller.text.trim();
     if (!isValidEgyptPhone(v)) {
       setState(() => _error = 'اكتب رقم موبايل مصري صحيح، مثل 01012345678');
+      return;
+    }
+    setState(() => _busy = true);
+    final problem = await AppScope.of(context).sendCode(widget.role, v);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (problem != null) {
+      setState(() => _error = problem);
       return;
     }
     context.go(Routes.otp(widget.role, v));
@@ -124,11 +135,15 @@ class _PhoneScreenState extends State<PhoneScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 12),
-              const Text('رقم الموبايل',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+              const Text(
+                'رقم الموبايل',
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 8),
-              const Text('هنبعتلك كود تأكيد على الرقم ده.',
-                  style: TextStyle(fontSize: 16, color: AppColors.gray700)),
+              const Text(
+                'هنبعتلك كود تأكيد على الرقم ده.',
+                style: TextStyle(fontSize: 16, color: AppColors.gray700),
+              ),
               const SizedBox(height: 24),
               Directionality(
                 // Digits are always typed left to right.
@@ -141,7 +156,10 @@ class _PhoneScreenState extends State<PhoneScreen> {
                   maxLength: 11,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   style: const TextStyle(
-                      fontSize: 22, letterSpacing: 1.5, fontWeight: FontWeight.w700),
+                    fontSize: 22,
+                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                   onChanged: (_) {
                     if (_error != null) setState(() => _error = null);
                   },
@@ -154,9 +172,13 @@ class _PhoneScreenState extends State<PhoneScreen> {
                       padding: EdgeInsets.symmetric(horizontal: 14),
                       child: Center(
                         widthFactor: 1,
-                        child: Text('+20',
-                            style: TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.w700)),
+                        child: Text(
+                          '+20',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -165,7 +187,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
               const SizedBox(height: 8),
               FilledButton(
                 key: const Key('send-code'),
-                onPressed: _submit,
+                onPressed: _busy ? null : _submit,
                 child: const Text('إرسال الكود'),
               ),
             ],
@@ -176,8 +198,8 @@ class _PhoneScreenState extends State<PhoneScreen> {
   }
 }
 
-/// Code entry screen. In this mock build any six digits are accepted. The
-/// real SMS code check is added with Firebase Auth.
+/// Code entry screen. With the cloud backend the code comes by SMS; the demo
+/// build accepts any six digits.
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key, required this.role, required this.phone});
   final Role role;
@@ -190,6 +212,7 @@ class OtpScreen extends StatefulWidget {
 class _OtpScreenState extends State<OtpScreen> {
   final _controller = TextEditingController();
   String? _error;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -197,13 +220,21 @@ class _OtpScreenState extends State<OtpScreen> {
     super.dispose();
   }
 
-  void _verify() {
+  Future<void> _verify() async {
+    if (_busy) return;
     if (_controller.text.length != 6) {
       setState(() => _error = 'اكتب الكود المكوّن من 6 أرقام');
       return;
     }
-    AppScope.of(context).signIn(widget.role, widget.phone);
-    // The router redirect moves the person to the home of the role.
+    setState(() => _busy = true);
+    final problem = await AppScope.of(context)
+        .verifyCode(_controller.text, role: widget.role, phone: widget.phone);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = problem;
+    });
+    // On success the router redirect moves the person to the home of the role.
   }
 
   @override
@@ -211,7 +242,8 @@ class _OtpScreenState extends State<OtpScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(
-            onPressed: () => context.go(Routes.phone(widget.role))),
+          onPressed: () => context.go(Routes.phone(widget.role)),
+        ),
         title: const Text('كود التأكيد'),
       ),
       body: SafeArea(
@@ -221,11 +253,15 @@ class _OtpScreenState extends State<OtpScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 12),
-              const Text('اكتب الكود',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+              const Text(
+                'اكتب الكود',
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 8),
-              Text('بعتنا كود على ${widget.phone}',
-                  style: const TextStyle(fontSize: 16, color: AppColors.gray700)),
+              Text(
+                'بعتنا كود على ${widget.phone}',
+                style: const TextStyle(fontSize: 16, color: AppColors.gray700),
+              ),
               const SizedBox(height: 24),
               Directionality(
                 textDirection: TextDirection.ltr,
@@ -238,7 +274,10 @@ class _OtpScreenState extends State<OtpScreen> {
                   textAlign: TextAlign.center,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   style: const TextStyle(
-                      fontSize: 30, letterSpacing: 12, fontWeight: FontWeight.w800),
+                    fontSize: 30,
+                    letterSpacing: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                   onChanged: (_) {
                     if (_error != null) setState(() => _error = null);
                   },
@@ -253,16 +292,25 @@ class _OtpScreenState extends State<OtpScreen> {
               const SizedBox(height: 8),
               FilledButton(
                 key: const Key('verify-code'),
-                onPressed: _verify,
+                onPressed: _busy ? null : _verify,
                 child: const Text('تأكيد ودخول'),
               ),
               const SizedBox(height: 8),
               TextButton(
-                onPressed: () => showToast(context, 'تم إعادة إرسال الكود (تجريبي)'),
+                onPressed: () async {
+                  final state = AppScope.of(context);
+                  final problem = await state.sendCode(
+                    widget.role,
+                    widget.phone,
+                  );
+                  if (!context.mounted) return;
+                  showToast(context, problem ?? 'تم إعادة إرسال الكود');
+                },
                 child: const Text('إعادة إرسال الكود'),
               ),
               const Spacer(),
-              const InfoNote('نسخة تجريبية: أي كود من 6 أرقام بيدخّلك. التحقق الحقيقي بالرسائل هيتفعّل مع ربط Firebase.'),
+              if (!AppScope.of(context).cloud)
+                const InfoNote('نسخة تجريبية: أي كود من 6 أرقام بيدخّلك.'),
             ],
           ),
         ),
@@ -292,10 +340,14 @@ class ProfileScreen extends StatelessWidget {
                 InfoRow('الموبايل', '+20 ${state.phone ?? ''}'),
                 if (state.role == Role.craftsman) ...[
                   InfoRow('الاسم', state.me.name),
-                  InfoRow('التخصصات',
-                      state.me.specialtyIds.map(state.specialtyName).join('، ')),
-                  InfoRow('المناطق',
-                      state.me.areaIds.map(state.areaName).join('، ')),
+                  InfoRow(
+                    'التخصصات',
+                    state.me.specialtyIds.map(state.specialtyName).join('، '),
+                  ),
+                  InfoRow(
+                    'المناطق',
+                    state.me.areaIds.map(state.areaName).join('، '),
+                  ),
                 ],
               ],
             ),

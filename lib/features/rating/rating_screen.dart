@@ -63,15 +63,20 @@ class _RatingScreenState extends State<RatingScreen> {
       body: PageBody(
         children: [
           const SizedBox(height: 16),
-          Text(role == Role.user ? 'قيّم الصنايعي' : 'قيّم العميل',
-              style: const TextStyle(fontSize: 14, color: AppColors.gray700)),
+          Text(
+            role == Role.user ? 'قيّم الصنايعي' : 'قيّم العميل',
+            style: const TextStyle(fontSize: 14, color: AppColors.gray700),
+          ),
           const SizedBox(height: 4),
-          Text(aboutName,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+          Text(
+            aboutName,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+          ),
           const SizedBox(height: 2),
           Text(
-              '${state.specialtyName(req.specialtyId)} · ${state.areaName(req.areaId)}',
-              style: const TextStyle(color: AppColors.gray700)),
+            '${state.specialtyName(req.specialtyId)} · ${state.areaName(req.areaId)}',
+            style: const TextStyle(color: AppColors.gray700),
+          ),
           const SizedBox(height: 28),
           if (existing != null) ...[
             const InfoNote('سبق وقيّمت الشغلانة دي.'),
@@ -102,9 +107,11 @@ class _RatingScreenState extends State<RatingScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Center(
-                  child: Text(_error!,
-                      key: const Key('rating-error'),
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text(
+                    _error!,
+                    key: const Key('rating-error'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             const SizedBox(height: 20),
@@ -115,7 +122,9 @@ class _RatingScreenState extends State<RatingScreen> {
               minLines: 3,
               maxLines: 4,
               decoration: const InputDecoration(
-                  hintText: 'تعليق قصير (اختياري)', alignLabelWithHint: true),
+                hintText: 'تعليق قصير (اختياري)',
+                alignLabelWithHint: true,
+              ),
             ),
             const SizedBox(height: 12),
             FilledButton(

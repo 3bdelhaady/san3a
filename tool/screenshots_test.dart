@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:san3a/data/models.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:san3a/app.dart';
 import 'package:san3a/data/app_state.dart';
@@ -15,8 +16,8 @@ final _boundary = GlobalKey();
 Future<void> shot(WidgetTester t, String name) async {
   await t.pumpAndSettle();
   await t.runAsync(() async {
-    final ro = _boundary.currentContext!.findRenderObject()!
-        as RenderRepaintBoundary;
+    final ro =
+        _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final img = await ro.toImage(pixelRatio: 1);
     final data = await img.toByteData(format: ui.ImageByteFormat.png);
     File('docs/screenshots/$name.png')
@@ -24,8 +25,11 @@ Future<void> shot(WidgetTester t, String name) async {
   });
 }
 
-Future<void> login(WidgetTester t, String key,
-    {String phone = '01012345678'}) async {
+Future<void> login(
+  WidgetTester t,
+  String key, {
+  String phone = '01012345678',
+}) async {
   await t.tap(find.byKey(Key(key)));
   await t.pumpAndSettle();
   await t.enterText(find.byKey(const Key('phone-field')), phone);
@@ -42,17 +46,25 @@ void main() {
       ..addFont(rootBundle.load('assets/fonts/Cairo.ttf'));
     await font.load();
     final icons = FontLoader('MaterialIcons')
-      ..addFont(Future.value(File('${Platform.environment['HOME']}/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
-          .readAsBytesSync()
-          .buffer
-          .asByteData()));
+      ..addFont(
+        Future.value(
+          File(
+            '${Platform.environment['HOME']}/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          ).readAsBytesSync().buffer.asByteData(),
+        ),
+      );
     await icons.load();
 
     t.view.physicalSize = const Size(390, 780);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final s = AppState();
-    await t.pumpWidget(RepaintBoundary(key: _boundary, child: San3aApp(state: s)));
+    await t.pumpWidget(
+      RepaintBoundary(
+        key: _boundary,
+        child: San3aApp(state: s),
+      ),
+    );
     await t.pumpAndSettle();
     await shot(t, '01-welcome');
     await t.tap(find.byKey(const Key('enter-user')));
@@ -87,7 +99,8 @@ void main() {
     await shot(t, '09-craftsman-work');
     s.signOut();
     await t.pumpAndSettle();
-    await login(t, 'enter-admin');
+    s.signIn(Role.admin, '01000000009');
+    await t.pumpAndSettle();
     await shot(t, '10-admin-dashboard');
     await t.tap(find.text('الصنايعية').last);
     await shot(t, '11-admin-craftsmen');
@@ -102,7 +115,6 @@ void main() {
     await t.tap(find.byKey(const Key('signup-specialty-s3')));
     await t.tap(find.byKey(const Key('signup-specialty-s4')));
     await t.tap(find.byKey(const Key('signup-area-a1')));
-    await t.tap(find.byKey(const Key('signup-id-photo')));
     await shot(t, '13-craftsman-signup');
     s.signOut();
     await t.pumpAndSettle();
@@ -116,7 +128,10 @@ void main() {
     await t.tap(find.byKey(const Key('rate-craftsman')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('star-4')));
-    await t.enterText(find.byKey(const Key('rating-comment')), 'شغل نضيف وملتزم بالميعاد');
+    await t.enterText(
+      find.byKey(const Key('rating-comment')),
+      'شغل نضيف وملتزم بالميعاد',
+    );
     await shot(t, '15-rating');
     await t.tap(find.byKey(const Key('rating-submit')));
     await t.pumpAndSettle();

@@ -22,8 +22,9 @@ class AdminDashboardScreen extends StatelessWidget {
     final openComplaints = state.complaints
         .where((c) => c.status == ComplaintStatus.open)
         .length;
-    final openRequests =
-        state.requests.where((r) => r.status == RequestStatus.open).length;
+    final openRequests = state.requests
+        .where((r) => r.status == RequestStatus.open)
+        .length;
     final totalDues = state.craftsmen.fold<double>(0, (s, c) => s + c.dues);
 
     return Scaffold(
@@ -39,14 +40,26 @@ class AdminDashboardScreen extends StatelessWidget {
             crossAxisSpacing: 10,
             childAspectRatio: 1.45,
             children: [
-              _Counter('$pending', 'صنايعية بانتظار الاعتماد',
-                  onTap: () => context.go(Routes.adminCraftsmen)),
-              _Counter('$openComplaints', 'شكاوى مفتوحة',
-                  onTap: () => context.go(Routes.adminComplaints)),
-              _Counter('$openRequests', 'طلبات مفتوحة',
-                  onTap: () => context.go(Routes.adminRequests)),
-              _Counter(money(totalDues), 'مستحقات على الصنايعية',
-                  onTap: () => context.go(Routes.adminCraftsmen)),
+              _Counter(
+                '$pending',
+                'صنايعية بانتظار الاعتماد',
+                onTap: () => context.go(Routes.adminCraftsmen),
+              ),
+              _Counter(
+                '$openComplaints',
+                'شكاوى مفتوحة',
+                onTap: () => context.go(Routes.adminComplaints),
+              ),
+              _Counter(
+                '$openRequests',
+                'طلبات مفتوحة',
+                onTap: () => context.go(Routes.adminRequests),
+              ),
+              _Counter(
+                money(totalDues),
+                'مستحقات على الصنايعية',
+                onTap: () => context.go(Routes.adminCraftsmen),
+              ),
             ],
           ),
           const SectionTitle('إعدادات سريعة'),
@@ -57,17 +70,18 @@ class AdminDashboardScreen extends StatelessWidget {
                 const Icon(Icons.percent),
                 const SizedBox(width: 10),
                 const Expanded(child: Text('نسبة العمولة')),
-                Text(formatPercent(state.commissionPercent),
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w900)),
+                Text(
+                  formatPercent(state.commissionPercent),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 20),
-          OutlinedButton(
-            onPressed: state.signOut,
-            child: const Text(S.logout),
-          ),
+          OutlinedButton(onPressed: state.signOut, child: const Text(S.logout)),
         ],
       ),
     );
@@ -90,13 +104,16 @@ class _Counter extends StatelessWidget {
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(value,
-                style:
-                    const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+            ),
           ),
           const SizedBox(height: 2),
-          Text(label,
-              style: const TextStyle(fontSize: 13, color: AppColors.gray700)),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 13, color: AppColors.gray700),
+          ),
         ],
       ),
     );
@@ -142,7 +159,9 @@ class _AdminCraftsmenScreenState extends State<AdminCraftsmenScreen> {
           Expanded(
             child: list.isEmpty
                 ? const EmptyState(
-                    icon: Icons.engineering_outlined, text: 'مفيش صنايعية هنا.')
+                    icon: Icons.engineering_outlined,
+                    text: 'مفيش صنايعية هنا.',
+                  )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: list.length,
@@ -159,27 +178,32 @@ class _AdminCraftsmenScreenState extends State<AdminCraftsmenScreen> {
 
 /// Asks for the rejection reason (required) and rejects the registration.
 Future<void> _rejectDialog(
-    BuildContext context, AppState state, Craftsman c) async {
+  BuildContext context,
+  AppState state,
+  Craftsman c,
+) async {
   final reason = TextEditingController();
   String? error;
   final done = await showDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
-        title: const Text('رفض التسجيل',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'رفض التسجيل',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
         content: TextField(
           key: const Key('reject-reason'),
           controller: reason,
           minLines: 2,
           maxLines: 4,
-          decoration:
-              InputDecoration(hintText: 'سبب الرفض', errorText: error),
+          decoration: InputDecoration(hintText: 'سبب الرفض', errorText: error),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(S.cancel)),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(S.cancel),
+          ),
           TextButton(
             key: const Key('reject-confirm'),
             onPressed: () {
@@ -202,26 +226,6 @@ Future<void> _rejectDialog(
   }
 }
 
-class _Doc extends StatelessWidget {
-  const _Doc(this.label, this.uploaded);
-  final String label;
-  final bool uploaded;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          const PhotoTile(size: 64),
-          const SizedBox(height: 4),
-          Text(uploaded ? label : '$label (ناقصة)',
-              style: const TextStyle(fontSize: 12)),
-        ],
-      ),
-    );
-  }
-}
-
 class _CraftsmanCard extends StatelessWidget {
   const _CraftsmanCard({required this.craftsman});
   final Craftsman craftsman;
@@ -238,27 +242,24 @@ class _CraftsmanCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(c.name,
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w800)),
+                child: Text(
+                  c.name,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
               CraftsmanStatusBadge(c.status),
             ],
           ),
           const SizedBox(height: 6),
           InfoRow('الموبايل', c.phone),
-          InfoRow('التخصصات', c.specialtyIds.map(state.specialtyName).join('، ')),
+          InfoRow(
+            'التخصصات',
+            c.specialtyIds.map(state.specialtyName).join('، '),
+          ),
           InfoRow('المناطق', c.areaIds.map(state.areaName).join('، ')),
-          if (c.status == CraftsmanStatus.pending) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                _Doc('صورة البطاقة', c.idPhotoUploaded),
-                const SizedBox(width: 10),
-                _Doc('صورة شخصية', c.personalPhotoUploaded),
-              ],
-            ),
-          ],
           if (c.status == CraftsmanStatus.rejected)
             InfoRow('سبب الرفض', c.rejectionReason ?? '-'),
           if (c.status == CraftsmanStatus.approved)
@@ -274,7 +275,9 @@ class _CraftsmanCard extends StatelessWidget {
                       state.setCraftsmanStatus(c.id, CraftsmanStatus.approved);
                       showToast(context, 'تم اعتماد ${c.name}');
                     },
-                    style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
                     child: const Text('اعتماد'),
                   ),
                 ),
@@ -284,7 +287,9 @@ class _CraftsmanCard extends StatelessWidget {
                   child: OutlinedButton(
                     key: Key('reject-${c.id}'),
                     onPressed: () => _rejectDialog(context, state, c),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
                     child: const Text('رفض'),
                   ),
                 ),
@@ -295,16 +300,20 @@ class _CraftsmanCard extends StatelessWidget {
                     child: FilledButton(
                       key: Key('settle-${c.id}'),
                       onPressed: () async {
-                        final ok = await confirmDialog(context,
-                            title: 'تسجيل سداد',
-                            body:
-                                'تسجيل أن ${c.name} سدّد ${money(c.dues)} كاملة؟',
-                            yes: 'تسجيل السداد');
+                        final ok = await confirmDialog(
+                          context,
+                          title: 'تسجيل سداد',
+                          body:
+                              'تسجيل أن ${c.name} سدّد ${money(c.dues)} كاملة؟',
+                          yes: 'تسجيل السداد',
+                        );
                         if (ok && context.mounted) {
                           state.settleDues(c.id, c.dues);
                         }
                       },
-                      style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                      ),
                       child: const Text('تسجيل سداد'),
                     ),
                   ),
@@ -313,8 +322,12 @@ class _CraftsmanCard extends StatelessWidget {
                   child: OutlinedButton(
                     key: Key('suspend-${c.id}'),
                     onPressed: () => state.setCraftsmanStatus(
-                        c.id, CraftsmanStatus.suspended),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                      c.id,
+                      CraftsmanStatus.suspended,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
                     child: const Text('إيقاف'),
                   ),
                 ),
@@ -341,10 +354,11 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final list = state.requests
-        .where((r) => _filter == null || r.status == _filter)
-        .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final list =
+        state.requests
+            .where((r) => _filter == null || r.status == _filter)
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     return Scaffold(
       appBar: AppBar(title: const Text('كل الطلبات')),
@@ -367,7 +381,9 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
           Expanded(
             child: list.isEmpty
                 ? const EmptyState(
-                    icon: Icons.assignment_outlined, text: 'مفيش طلبات هنا.')
+                    icon: Icons.assignment_outlined,
+                    text: 'مفيش طلبات هنا.',
+                  )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: list.length,
@@ -384,30 +400,43 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(state.specialtyName(r.specialtyId),
-                                      style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w800)),
+                                  child: Text(
+                                    state.specialtyName(r.specialtyId),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                                 ),
                                 RequestStatusBadge(r.status),
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text(r.description,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: AppColors.gray700, height: 1.5)),
+                            Text(
+                              r.description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.gray700,
+                                height: 1.5,
+                              ),
+                            ),
                             const SizedBox(height: 8),
                             Text(
-                                '${state.areaName(r.areaId)} · ${r.userName} · ${state.offersFor(r.id).length} عروض',
-                                style: const TextStyle(
-                                    fontSize: 13, color: AppColors.gray700)),
+                              '${state.areaName(r.areaId)} · ${r.userName} · ${state.offersFor(r.id).length} عروض',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.gray700,
+                              ),
+                            ),
                             if (accepted != null)
                               Text(
-                                  'المنفّذ: ${state.craftsman(accepted.craftsmanId).name} بسعر ${money(accepted.price)}',
-                                  style: const TextStyle(
-                                      fontSize: 13, fontWeight: FontWeight.w700)),
+                                'المنفّذ: ${state.craftsman(accepted.craftsmanId).name} بسعر ${money(accepted.price)}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                           ],
                         ),
                       );
@@ -453,27 +482,38 @@ class AdminComplaintsScreen extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Text('على ${k.aboutName}',
-                                style: const TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w800)),
+                            child: Text(
+                              'على ${k.aboutName}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
-                          StatusBadge(open ? 'مفتوحة' : 'تم الحل',
-                              style: open ? BadgeStyle.solid : BadgeStyle.muted),
+                          StatusBadge(
+                            open ? 'مفتوحة' : 'تم الحل',
+                            style: open ? BadgeStyle.solid : BadgeStyle.muted,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Text(k.text, style: const TextStyle(height: 1.6)),
                       const SizedBox(height: 6),
-                      Text('${k.fromName} · ${timeAgo(k.createdAt)}',
-                          style: const TextStyle(
-                              fontSize: 13, color: AppColors.gray500)),
+                      Text(
+                        '${k.fromName} · ${timeAgo(k.createdAt)}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.gray500,
+                        ),
+                      ),
                       if (open) ...[
                         const SizedBox(height: 10),
                         OutlinedButton(
                           key: Key('resolve-${k.id}'),
                           onPressed: () => state.resolveComplaint(k.id),
                           style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 44)),
+                            minimumSize: const Size(0, 44),
+                          ),
                           child: const Text('تم الحل'),
                         ),
                       ],
@@ -542,16 +582,21 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                    'نسبة من سعر كل شغلانة. تبدأ من 0%. تُطبّق على الشغل الجديد فقط.',
-                    style: TextStyle(color: AppColors.gray700, height: 1.5)),
+                  'نسبة من سعر كل شغلانة. تبدأ من 0%. تُطبّق على الشغل الجديد فقط.',
+                  style: TextStyle(color: AppColors.gray700, height: 1.5),
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   key: const Key('commission-field'),
                   controller: _rate,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(
-                      labelText: 'النسبة', suffixText: '%', errorText: _error),
+                    labelText: 'النسبة',
+                    suffixText: '%',
+                    errorText: _error,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
@@ -588,10 +633,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          OutlinedButton(
-            onPressed: state.signOut,
-            child: const Text(S.logout),
-          ),
+          OutlinedButton(onPressed: state.signOut, child: const Text(S.logout)),
         ],
       ),
     );
@@ -655,15 +697,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     controller: _controller,
                     onSubmitted: (_) => _add(state),
                     decoration: InputDecoration(
-                        hintText: _isSpecialties ? 'تخصص جديد' : 'منطقة جديدة',
-                        isDense: true),
+                      hintText: _isSpecialties ? 'تخصص جديد' : 'منطقة جديدة',
+                      isDense: true,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
                   key: const Key('catalog-add'),
                   onPressed: () => _add(state),
-                  style: FilledButton.styleFrom(minimumSize: const Size(80, 48)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(80, 48),
+                  ),
                   child: const Text(S.add),
                 ),
               ],
@@ -681,10 +726,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     tooltip: S.delete,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () async {
-                      final ok = await confirmDialog(context,
-                          title: 'حذف',
-                          body: 'حذف "$name" من القائمة؟',
-                          yes: S.delete);
+                      final ok = await confirmDialog(
+                        context,
+                        title: 'حذف',
+                        body: 'حذف "$name" من القائمة؟',
+                        yes: S.delete,
+                      );
                       if (!ok || !context.mounted) return;
                       _isSpecialties
                           ? state.removeSpecialty(id)

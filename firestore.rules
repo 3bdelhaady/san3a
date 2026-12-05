@@ -1,0 +1,222 @@
+rules_version = '2';
+
+// San3a security rules. See docs/firebase-setup.md.
+//
+// Accounts: users/{uid}.role is "user", "craftsman" or "admin". The app can
+// create "user" and "craftsman" records only; an admin is made by editing the
+// role in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------ helpers
+    function signedIn() {
+      return request.auth != null;
+    }
+    function me() {
+      return request.auth.uid;
+    }
+    function userPath(id) {
+      return /databases/$(database)/documents/users/$(id);
+    }
+    function roleOf(id) {
+      return exists(userPath(id)) ? get(userPath(id)).data.role : 'none';
+    }
+    function isAdmin() {
+      return signedIn() && roleOf(me()) == 'admin';
+    }
+    function isCustomer() {
+      return signedIn() && roleOf(me()) == 'user';
+    }
+    function craftsmanPath(id) {
+      return /databases/$(database)/documents/craftsmen/$(id);
+    }
+    function isApprovedCraftsman() {
+      return signedIn()
+        && roleOf(me()) == 'craftsman'
+        && exists(craftsmanPath(me()))
+        && get(craftsmanPath(me())).data.status == 'approved';
+    }
+    function myCraftsman() {
+      return get(craftsmanPath(me())).data;
+    }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // -------------------------------------------------------------- users
+    match /users/{id} {
+      allow read: if signedIn() && (id == me() || isAdmin());
+      allow create: if signedIn() && id == me()
+        && request.resource.data.keys().hasOnly(['role', 'phone', 'createdAt'])
+        && request.resource.data.role in ['user', 'craftsman'];
+      // A person can never change his own role.
+      allow update: if signedIn() && id == me()
+        && request.resource.data.role == resource.data.role;
+      allow write: if isAdmin();
+    }
+
+    // ------------------------------------- lists and settings (admin only)
+    match /specialties/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /areas/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /settings/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------- craftsmen
+    // The document id is the account id. Everybody signed in reads approved
+    // craftsmen (customers need names and ratings); a craftsman also reads
+    // his own record, and the admin reads all.
+    match /craftsmen/{id} {
+      allow read: if signedIn()
+        && (resource.data.status == 'approved' || id == me() || isAdmin());
+
+      // A craftsman registers once, as pending, owing nothing.
+      allow create: if signedIn() && id == me()
+        && roleOf(me()) == 'craftsman'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.dues == 0
+        && request.resource.data.jobsDone == 0
+        && request.resource.data.specialtyIds.size() > 0
+        && request.resource.data.areaIds.size() > 0;
+
+      allow update: if isAdmin()
+        // A rejected craftsman edits the form and goes back to pending.
+        || (signedIn() && id == me()
+            && resource.data.status == 'rejected'
+            && request.resource.data.status == 'pending'
+            && changed().hasOnly(['name', 'specialtyIds', 'areaIds', 'status',
+                'rejectionReason']))
+        // A customer finishing a job adds the commission due and the job.
+        || (isCustomer() && changed().hasOnly(['dues', 'jobsDone']));
+
+      allow delete: if isAdmin();
+    }
+
+    // ----------------------------------------------------------- requests
+    // A customer reads his own requests. An approved craftsman reads open
+    // requests that match one of his specialties and one of his areas, and
+    // every request he sent an offer on. The admin reads all.
+    match /requests/{id} {
+      allow read: if signedIn() && (
+        resource.data.userId == me()
+        || isAdmin()
+        || me() in resource.data.offerCraftsmanIds
+        || (isApprovedCraftsman()
+            && resource.data.status == 'open'
+            && resource.data.specialtyId in myCraftsman().specialtyIds
+            && resource.data.areaId in myCraftsman().areaIds));
+
+      allow create: if isCustomer()
+        && request.resource.data.userId == me()
+        && request.resource.data.status == 'open'
+        && request.resource.data.acceptedOfferId == null
+        && request.resource.data.offerCraftsmanIds.size() == 0;
+
+      allow update: if isAdmin()
+        // The owner changes status and dates only.
+        || (signedIn() && resource.data.userId == me()
+            && changed().hasOnly(['status', 'openedAt', 'acceptedOfferId',
+                'paymentMethod']))
+        // A matching craftsman adds himself to the offer list.
+        || (isApprovedCraftsman()
+            && resource.data.status == 'open'
+            && resource.data.specialtyId in myCraftsman().specialtyIds
+            && resource.data.areaId in myCraftsman().areaIds
+            && changed().hasOnly(['offerCraftsmanIds'])
+            && me() in request.resource.data.offerCraftsmanIds
+            && request.resource.data.offerCraftsmanIds.size()
+               <= resource.data.offerCraftsmanIds.size() + 1);
+    }
+
+    // ------------------------------------------------------------- offers
+    match /offers/{id} {
+      allow read: if signedIn() && (resource.data.craftsmanId == me()
+        || resource.data.requestUserId == me()
+        || isAdmin());
+
+      allow create: if isApprovedCraftsman()
+        && request.resource.data.craftsmanId == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.price > 0
+        && exists(/databases/$(database)/documents/requests/$(request.resource.data.requestId))
+        && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.userId
+           == request.resource.data.requestUserId;
+
+      allow update:
+        // The customer picks one offer and closes the others.
+        if (signedIn() && resource.data.requestUserId == me()
+            && changed().hasOnly(['status'])
+            && request.resource.data.status in ['accepted', 'rejected'])
+        // The craftsman withdraws his own pending offer.
+        || (signedIn() && resource.data.craftsmanId == me()
+            && resource.data.status == 'pending'
+            && changed().hasOnly(['status'])
+            && request.resource.data.status == 'withdrawn');
+    }
+
+    // ----------------------------------------------------------- messages
+    match /messages/{id} {
+      allow read: if signedIn()
+        && (resource.data.userId == me() || resource.data.craftsmanId == me());
+      allow create: if signedIn()
+        && request.resource.data.fromUid == me()
+        && (request.resource.data.userId == me()
+            || request.resource.data.craftsmanId == me())
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 1000;
+    }
+
+    // --------------------------------------------------------- complaints
+    // Admin only to read. A customer can file one.
+    match /complaints/{id} {
+      allow read, update: if isAdmin();
+      allow create: if isCustomer() && request.resource.data.fromUserId == me();
+    }
+
+    // ------------------------------------------------------------- ledger
+    // The craftsman reads his own entries and the admin reads all. Entries
+    // are added when a customer finishes a job, or by the admin.
+    match /ledger/{id} {
+      allow read: if signedIn()
+        && (resource.data.craftsmanId == me() || isAdmin());
+      allow create: if isAdmin()
+        || (isCustomer()
+            && request.resource.data.requestId is string
+            && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.userId
+               == me());
+    }
+
+    // ------------------------------------------------------------ ratings
+    // One rating per side and job: the document id is "<requestId>_<role>",
+    // and ratings are never edited. Customer ratings are public to signed-in
+    // accounts (they make the craftsman's average).
+    match /ratings/{id} {
+      allow read: if signedIn() && (resource.data.fromRole == 'user'
+        || resource.data.fromUid == me()
+        || resource.data.toId == me()
+        || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.fromUid == me()
+        && id == request.resource.data.requestId + '_' + request.resource.data.fromRole
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1
+        && request.resource.data.stars <= 5
+        && request.resource.data.comment.size() <= 300
+        && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.status == 'done'
+        && (
+          (request.resource.data.fromRole == 'user' && isCustomer()
+            && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.userId == me())
+          ||
+          (request.resource.data.fromRole == 'craftsman'
+            && roleOf(me()) == 'craftsman'
+            && me() in get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.offerCraftsmanIds));
+    }
+  }
+}

@@ -26,8 +26,8 @@ class MockData {
   final List<Rating> ratings;
 
   static MockData build(DateTime now) {
-    DateTime ago({int minutes = 0, int hours = 0, int days = 0}) => now
-        .subtract(Duration(minutes: minutes, hours: hours, days: days));
+    DateTime ago({int minutes = 0, int hours = 0, int days = 0}) =>
+        now.subtract(Duration(minutes: minutes, hours: hours, days: days));
 
     final specialties = <Specialty>[
       const Specialty('s1', 'سباكة'),
@@ -104,8 +104,8 @@ class MockData {
         userName: 'طالب جامعة قنا',
         specialtyId: 's1',
         areaId: 'a3',
-        description: 'تسريب مياه تحت حوض المطبخ، محتاج حد يعاين ويصلحه في أقرب وقت.',
-        photoCount: 2,
+        description:
+            'تسريب مياه تحت حوض المطبخ، محتاج حد يعاين ويصلحه في أقرب وقت.',
         createdAt: ago(hours: 3),
       ),
       ServiceRequest(
@@ -115,7 +115,6 @@ class MockData {
         specialtyId: 's2',
         areaId: 'a3',
         description: 'تركيب نجفة في الصالة وتغيير مفتاحين إنارة.',
-        photoCount: 1,
         createdAt: ago(days: 1),
         status: RequestStatus.inProgress,
         acceptedOfferId: 'o3',
@@ -127,7 +126,6 @@ class MockData {
         specialtyId: 's5',
         areaId: 'a2',
         description: 'صيانة تكييف لا يبرد.',
-        photoCount: 0,
         createdAt: ago(days: 6),
         status: RequestStatus.done,
         acceptedOfferId: 'o5',
@@ -141,7 +139,6 @@ class MockData {
         specialtyId: 's3',
         areaId: 'a1',
         description: 'تركيب رف خشب في الغرفة.',
-        photoCount: 0,
         createdAt: ago(days: 9),
       ),
       // Requests of other users, seen by craftsmen.
@@ -152,7 +149,6 @@ class MockData {
         specialtyId: 's1',
         areaId: 'a1',
         description: 'تغيير خلاط الحمام وفحص ضغط المياه.',
-        photoCount: 3,
         createdAt: ago(minutes: 40),
       ),
       ServiceRequest(
@@ -162,7 +158,6 @@ class MockData {
         specialtyId: 's2',
         areaId: 'a2',
         description: 'الكهرباء بتفصل كل شوية في الشقة، محتاج فحص اللوحة.',
-        photoCount: 1,
         createdAt: ago(hours: 5),
       ),
       ServiceRequest(
@@ -172,7 +167,6 @@ class MockData {
         specialtyId: 's3',
         areaId: 'a1',
         description: 'تصليح باب دولاب وتغيير المفصلات.',
-        photoCount: 0,
         createdAt: ago(hours: 8),
       ),
       ServiceRequest(
@@ -182,7 +176,6 @@ class MockData {
         specialtyId: 's1',
         areaId: 'a5',
         description: 'سباكة حمام جديد.',
-        photoCount: 2,
         createdAt: ago(days: 1, hours: 2),
       ),
     ];

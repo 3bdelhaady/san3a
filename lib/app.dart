@@ -19,9 +19,29 @@ class San3aApp extends StatefulWidget {
 class _San3aAppState extends State<San3aApp> {
   late final AppState _state = widget.state ?? AppState();
   late final GoRouter _router = buildRouter(_state);
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _state.addListener(_showNotice);
+  }
+
+  /// Problems from background writes show once as a
+  /// message, without stopping what the person is doing.
+  void _showNotice() {
+    final text = _state.notice;
+    if (text == null) return;
+    _state.clearNotice();
+    _messenger.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
 
   @override
   void dispose() {
+    _state.removeListener(_showNotice);
+    if (widget.state == null) _state.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -38,7 +58,14 @@ class _San3aAppState extends State<San3aApp> {
         locale: const Locale('ar', 'EG'),
         supportedLocales: const [Locale('ar', 'EG')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        scaffoldMessengerKey: _messenger,
         routerConfig: _router,
+        builder: (context, child) => ListenableBuilder(
+          listenable: _state,
+          builder: (context, _) => _state.booting
+              ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+              : child!,
+        ),
       ),
     );
   }

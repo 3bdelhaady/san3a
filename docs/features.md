@@ -1,18 +1,18 @@
 # Features by role
 
-Legend: **Done** = works on mock data. **Mock** = placeholder until Firebase.
+Legend: **Done** = works. Everything is stored in Firebase; the offline demo build uses mock data.
 
 ## All roles
 
-- Welcome screen: choose user, craftsman or admin. Done
+- Welcome screen: choose customer or craftsman. Admins sign in the same way and are sent to the admin area by their record. Done
 - Phone number entry with Egyptian number validation. Done
-- OTP screen (6 digits). Mock: any 6 digits are accepted.
+- OTP screen (6 digits): the SMS code is checked by Firebase Auth. Done (the demo build accepts any 6 digits).
 - Sign out. Done
 
 ## User
 
 - My requests list with status badges and offer count. Done
-- Post a request: specialty, area, description, up to 5 photos. Done. Photos are Mock (a placeholder tile is added).
+- Post a request: specialty, area, text description. Done. No photos in version 1.
 - Request details with the offers sorted by price, lowest first. Done
 - Pick one offer. The other offers are closed and the request becomes "in progress". Done
 - Chat with a craftsman from his offer. Text only. Done on mock data
@@ -30,7 +30,7 @@ Legend: **Done** = works on mock data. **Mock** = placeholder until Firebase.
 - Request details and send a price offer with a note. Done
 - My work: dues balance, current commission rate, jobs in progress, offers waiting, finished jobs, account movements. Done
 - Chat with the user. Done
-- Registration: name, specialties, areas, ID photo and personal photo (photos are mock). Then "pending approval". Done
+- Registration: name, specialties, areas, phone (the signed-in one). Then "pending approval". Done
 - Until approved he sees only the status screen: no requests, offers or chats. Done
 - Rejected: sees the admin's reason, can edit the form and resubmit. Done
 - Withdraw his own offer while it is pending and the request is open. No editing; after withdrawing he can send a new offer. Done
@@ -40,7 +40,7 @@ Legend: **Done** = works on mock data. **Mock** = placeholder until Firebase.
 ## Admin
 
 - Dashboard with counters. Done
-- Craftsmen: approve, reject (a reason is required), suspend, record that dues were paid. Pending cards show the ID and personal photo slots. Filters include pending, approved, rejected, suspended. Done
+- Craftsmen: approve, reject (a reason is required), suspend, record that dues were paid. Filters include pending, approved, rejected, suspended. Done
 - Specialties and areas: add and remove. Done. The seed lists are placeholders.
 - Commission percentage (0 to 100, starts at 0). Done
 - All requests, read only, with a status filter (includes expired). Done

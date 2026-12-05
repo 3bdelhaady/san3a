@@ -1,5 +1,5 @@
-/// Plain data classes for the mock data layer. When Firebase is added these
-/// get `fromMap` / `toMap` and the in-memory store is replaced by repositories.
+/// Plain data classes. `serialization.dart` converts them to and from the
+/// maps stored in Firestore.
 library;
 
 enum Role { user, craftsman, admin }
@@ -48,8 +48,7 @@ class Craftsman {
     this.jobsDone = 0,
     this.dues = 0,
     this.rejectionReason,
-    this.idPhotoUploaded = true,
-    this.personalPhotoUploaded = true,
+    this.documentUrls = const [],
   });
 
   final String id;
@@ -66,9 +65,10 @@ class Craftsman {
   /// Set by the admin when the registration is rejected.
   String? rejectionReason;
 
-  /// Registration photos. Mock flags until Firebase Storage is added.
-  bool idPhotoUploaded;
-  bool personalPhotoUploaded;
+  /// Optional document links (for example an ID photo). Not used in version 1:
+  /// the approval is on the name, phone, specialties and areas. Kept so the
+  /// data can hold documents later without a migration.
+  List<String> documentUrls;
 }
 
 /// A 1 to 5 star rating with an optional comment, given after a finished job.
@@ -81,10 +81,14 @@ class Rating {
     required this.stars,
     required this.comment,
     required this.createdAt,
+    this.fromUid = '',
   });
 
   final String id;
   final String requestId;
+
+  /// Account id of the writer (empty in the local demo data).
+  final String fromUid;
 
   /// Who wrote it: [Role.user] rates the craftsman, [Role.craftsman] rates the
   /// customer.
@@ -105,13 +109,15 @@ class ServiceRequest {
     required this.specialtyId,
     required this.areaId,
     required this.description,
-    required this.photoCount,
     required this.createdAt,
     this.status = RequestStatus.open,
     this.acceptedOfferId,
     this.paymentMethod,
     DateTime? openedAt,
-  }) : openedAt = openedAt ?? createdAt;
+    this.photoUrls = const [],
+    List<String>? offerCraftsmanIds,
+  }) : openedAt = openedAt ?? createdAt,
+       offerCraftsmanIds = offerCraftsmanIds ?? [];
 
   final String id;
   final String userId;
@@ -119,8 +125,14 @@ class ServiceRequest {
   final String specialtyId;
   final String areaId;
   final String description;
-  final int photoCount;
+
+  /// Optional photo links. Not used in version 1 (requests are text only).
+  final List<String> photoUrls;
   final DateTime createdAt;
+
+  /// Craftsmen who sent an offer. Lets a craftsman keep reading the requests
+  /// he offered on, whatever their status.
+  final List<String> offerCraftsmanIds;
 
   /// When the request was last opened (posted or reopened). The 7-day expiry
   /// counts from here.
@@ -139,10 +151,14 @@ class Offer {
     required this.note,
     required this.createdAt,
     this.status = OfferStatus.pending,
+    this.requestUserId = '',
   });
 
   final String id;
   final String requestId;
+
+  /// The customer who owns the request (copied here for access rules).
+  final String requestUserId;
   final String craftsmanId;
   final double price;
   final String note;
@@ -156,7 +172,13 @@ class ChatMessage {
     required this.fromRole,
     required this.text,
     required this.sentAt,
+    this.userId = '',
+    this.craftsmanId = '',
   });
+
+  /// The two accounts of the thread (copied here for access rules).
+  final String userId;
+  final String craftsmanId;
 
   /// A chat thread belongs to one offer (user and craftsman of that offer).
   final String offerId;
@@ -174,7 +196,10 @@ class Complaint {
     required this.text,
     required this.createdAt,
     this.status = ComplaintStatus.open,
+    this.fromUserId = '',
   });
+
+  final String fromUserId;
 
   final String id;
   final String requestId;

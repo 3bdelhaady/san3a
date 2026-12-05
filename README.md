@@ -1,10 +1,10 @@
 # San3a
 
-Flutter app (Android and iOS) that connects Qena University students with craftsmen. A user posts a request with specialty, area and photos. Craftsmen send price offers. The user compares the offers and picks one.
+Flutter app (Android and iOS) that connects Qena University students with craftsmen. A user posts a request with specialty, area and a text description. Craftsmen send price offers. The user compares the offers and picks one.
 
 The app's display name in the UI is the Arabic word for "craft". The package and repo name is `san3a`.
 
-> **Status: step 1, UI scaffold.** Everything runs on in-memory mock data. There is no backend yet. Firebase (auth, database, storage) is the next step. See [docs/decisions.md](docs/decisions.md) for what is decided and what is open.
+> **Status: Firebase is wired for Android.** Phone sign-in and Firestore are in the app (version 1 has no photos, so Storage is not used), with security rules in the repo. Deploy the rules and add the SHA-1 as described in [docs/firebase-setup.md](docs/firebase-setup.md). iOS needs its own Firebase app file later. See [docs/decisions.md](docs/decisions.md) for what is decided and what is open.
 
 ## Account types
 
@@ -25,13 +25,26 @@ The app's display name in the UI is the Arabic word for "craft". The package and
 
 Requires Flutter (stable, Dart ^3.14). Tested with Flutter 3.50.2.
 
+## Run it
+
 ```bash
+git clone https://github.com/3bdelhaady/san3a.git
+cd san3a
 flutter pub get
-flutter run                  # choose an Android or iOS device
-flutter run -d chrome        # quick look in a browser
+flutter run                  # Android device or emulator
 ```
 
-Mock sign-in: pick a role on the first screen, enter an Egyptian mobile number, then any 6-digit code.
+The repo contains `android/app/google-services.json`, so no other file is needed. The app uses the real Firebase project (phone sign-in and Firestore). Two things must be true on the Firebase side, see [docs/firebase-setup.md](docs/firebase-setup.md): the rules in `firestore.rules` are deployed, and the SHA-1 of the machine's debug key is added to the Android app (phone sign-in on Android does not work without it).
+
+Offline demo, no Firebase needed:
+
+```bash
+flutter run --dart-define=SAN3A_DEMO=true
+```
+
+### Offline demo
+
+The demo build (`SAN3A_DEMO=true`) uses mock data, accepts any 6-digit code and stores nothing. In the demo the account type is the button pressed on the first screen, and the phone picks the craftsman state. There is no admin button on the first screen: in the demo, sign in as admin only in tests (`AppState.signIn`).
 
 | Role | Phone | Result |
 | --- | --- | --- |
@@ -40,7 +53,7 @@ Mock sign-in: pick a role on the first screen, enter an Egyptian mobile number, 
 | Craftsman | `01000000004` | registration pending approval |
 | Craftsman | `01000000005` | registration rejected, with a reason, can resubmit |
 | Craftsman | any other number | new craftsman, starts the registration form |
-| Admin | any valid number | admin area |
+| Admin | not available in the demo | the admin role comes from the user record in Firebase |
 
 ## Check
 
@@ -51,7 +64,7 @@ flutter build web            # compile check without an Android SDK
 flutter build apk            # needs the Android SDK
 ```
 
-Screenshots in `docs/screenshots/` are generated from the mock data:
+Screenshots in `docs/screenshots/` are generated from the demo data:
 
 ```bash
 flutter test tool/screenshots_test.dart
@@ -59,8 +72,9 @@ flutter test tool/screenshots_test.dart
 
 ## Documentation
 
-- [docs/architecture.md](docs/architecture.md): structure, routing, state, money rules, how Firebase plugs in
-- [docs/features.md](docs/features.md): features by role and what is mock
+- [docs/architecture.md](docs/architecture.md): structure, routing, state, money rules, how the Firebase layer works
+- [docs/features.md](docs/features.md): features by role
+- [docs/firebase-setup.md](docs/firebase-setup.md): console steps, deploying the rules, access model
 - [docs/decisions.md](docs/decisions.md): each decision and why, assumptions, open questions
 
 ## Screenshots

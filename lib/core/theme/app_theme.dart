@@ -41,7 +41,9 @@ class AppTheme {
       dividerColor: AppColors.gray300,
     );
 
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+    );
     const buttonPadding = EdgeInsets.symmetric(horizontal: 20, vertical: 14);
     const buttonText = TextStyle(
       fontFamily: fontFamily,
@@ -50,9 +52,9 @@ class AppTheme {
     );
 
     OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: c, width: w),
-        );
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: c, width: w),
+    );
 
     return base.copyWith(
       textTheme: base.textTheme.apply(
@@ -107,8 +109,10 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: false,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
         border: border(AppColors.gray300),
         enabledBorder: border(AppColors.gray300),
         focusedBorder: border(AppColors.black, 1.8),
@@ -117,7 +121,9 @@ class AppTheme {
         labelStyle: const TextStyle(color: AppColors.gray700),
         hintStyle: const TextStyle(color: AppColors.gray500),
         errorStyle: const TextStyle(
-            color: AppColors.black, fontWeight: FontWeight.w700),
+          color: AppColors.black,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.white,
@@ -147,13 +153,22 @@ class AppTheme {
         side: const BorderSide(color: AppColors.black),
         showCheckmark: false,
         labelStyle: const TextStyle(
-            fontFamily: fontFamily, color: AppColors.black, fontSize: 14),
+          fontFamily: fontFamily,
+          color: AppColors.black,
+          fontSize: 14,
+        ),
         secondaryLabelStyle: const TextStyle(
-            fontFamily: fontFamily, color: AppColors.white, fontSize: 14),
+          fontFamily: fontFamily,
+          color: AppColors.white,
+          fontSize: 14,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       dividerTheme: const DividerThemeData(
-          color: AppColors.gray300, thickness: 1, space: 1),
+        color: AppColors.gray300,
+        thickness: 1,
+        space: 1,
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.white,
         surfaceTintColor: Colors.transparent,
@@ -165,7 +180,10 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.black,
         contentTextStyle: const TextStyle(
-            fontFamily: fontFamily, color: AppColors.white, fontSize: 15),
+          fontFamily: fontFamily,
+          color: AppColors.white,
+          fontSize: 15,
+        ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),

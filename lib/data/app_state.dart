@@ -1,24 +1,77 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'backend.dart';
 import 'ledger.dart';
 import 'mock_data.dart';
 import 'models.dart';
+import 'serialization.dart';
 
-/// In-memory store for the whole app (mock data only, nothing is persisted).
-/// This is the single seam to replace with Firebase repositories later; the
-/// screens only talk to the public methods here.
+/// The working copy of all data, shared by every screen. Screens only call the
+/// public methods here.
+///
+/// Two modes, chosen by the [Backend]:
+///  * demo ([LocalBackend]): seeded mock data, nothing is stored;
+///  * cloud (Firebase or [InMemoryBackend]): sign-in with a phone code, the
+///    account role comes from the user record, lists are filled from live
+///    queries that match the security rules, and every change is written
+///    through the backend.
 class AppState extends ChangeNotifier {
-  AppState({DateTime? now}) : _fixedNow = now {
-    final seed = MockData.build(now ?? DateTime.now());
-    specialties = seed.specialties;
-    areas = seed.areas;
-    craftsmen = seed.craftsmen;
-    _requests = seed.requests;
-    offers = seed.offers;
-    messages = seed.messages;
-    complaints = seed.complaints;
-    ledger = seed.ledger;
-    ratings = seed.ratings;
+  AppState({DateTime? now, Backend? backend})
+    : backend = backend ?? LocalBackend(),
+      _fixedNow = now {
+    if (this.backend.persistent) {
+      specialties = [];
+      areas = [];
+      craftsmen = [];
+      _requests = [];
+      offers = [];
+      messages = [];
+      complaints = [];
+      ledger = [];
+      ratings = [];
+      booting = true;
+      _authSub = this.backend.authUid.listen(_onAuth);
+    } else {
+      final seed = MockData.build(now ?? DateTime.now());
+      specialties = seed.specialties;
+      areas = seed.areas;
+      craftsmen = seed.craftsmen;
+      _requests = seed.requests;
+      offers = seed.offers;
+      messages = seed.messages;
+      complaints = seed.complaints;
+      ledger = seed.ledger;
+      ratings = seed.ratings;
+    }
+  }
+
+  final Backend backend;
+  StreamSubscription<String?>? _authSub;
+  final _subs = <StreamSubscription>[];
+
+  bool get cloud => backend.persistent;
+
+  /// True while a saved sign-in is being restored at start.
+  bool booting = false;
+
+  /// Last problem to show to the person (a failed write or a failed photo
+  /// upload). The app shows it once and clears it.
+  String? notice;
+
+  void _notice(String text) {
+    notice = text;
+    notifyListeners();
+  }
+
+  void clearNotice() => notice = null;
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    _stopListening();
+    super.dispose();
   }
 
   /// A request that nobody picked expires after this long.
@@ -30,12 +83,26 @@ class AppState extends ChangeNotifier {
   /// Tests move the clock with this.
   set debugNow(DateTime v) => _fixedNow = v;
 
-  // Identity of the signed-in mock customer.
+  // Identity of the demo customer.
   static const mockUserId = 'u1';
+
+  /// Name written on the requests of a customer. Customers have no profile
+  /// name yet.
   static const mockUserName = 'طالب جامعة قنا';
 
   Role? role;
+
+  /// Phone of the account in local form (01...).
   String? phone;
+
+  /// Account id of the signed-in person (cloud mode).
+  String? uid;
+
+  /// The id the customer's own data is stored under.
+  String get userId => uid ?? mockUserId;
+
+  Role? _pendingRole;
+  String? _pendingPhone;
 
   /// The craftsman account of the signed-in phone, or null while the person
   /// has not registered yet.
@@ -51,11 +118,14 @@ class AppState extends ChangeNotifier {
   late List<LedgerEntry> ledger;
   late List<Rating> ratings;
 
+  bool _settingsLoaded = false, _specLoaded = false, _areasLoaded = false;
+  bool _settingsExists = false;
+
   /// Commission percentage, controlled by the admin. Starts at 0%.
   double commissionPercent = 0;
 
   int _seq = 1000;
-  String _id(String p) => '$p${_seq++}';
+  String _id(String p) => cloud ? backend.newId() : '$p${_seq++}';
 
   /// All requests. Open requests older than [requestLifetime] are expired
   /// first, so every screen sees the same state.
@@ -76,6 +146,11 @@ class AppState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- session
 
+  static String _e164(String local) => '+20${local.substring(1)}';
+  static String _local(String e164) =>
+      e164.startsWith('+20') ? '0${e164.substring(3)}' : e164;
+
+  /// Demo only: signs in without a code.
   void signIn(Role r, String phoneNumber) {
     role = r;
     phone = phoneNumber;
@@ -85,11 +160,277 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void signOut() {
+  /// Sends the phone code. Returns a message to show when it failed.
+  Future<String?> sendCode(Role r, String phoneNumber) async {
+    // The role is only a hint for a new account: admins are made by hand in
+    // the console, so nobody can pick the admin role here.
+    _pendingRole = r == Role.craftsman ? Role.craftsman : Role.user;
+    _pendingPhone = phoneNumber;
+    if (!cloud) return null;
+    try {
+      await backend.sendCode(_e164(phoneNumber));
+      return null;
+    } on BackendException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'تعذّر إرسال الكود. جرّب تاني.';
+    }
+  }
+
+  /// Checks the code and signs in. Returns a message to show when it failed.
+  /// On success the router moves the person on (the role is known after the
+  /// user record is read).
+  Future<String?> verifyCode(
+    String code, {
+    required Role role,
+    required String phone,
+  }) async {
+    if (!cloud) {
+      signIn(role, phone);
+      return null;
+    }
+    try {
+      await backend.confirmCode(code);
+      return null;
+    } on BackendException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'تعذّر تأكيد الكود. جرّب تاني.';
+    }
+  }
+
+  Future<void> signOut() async {
+    if (cloud) {
+      await backend.signOut();
+      return;
+    }
+    _clearSession();
+    notifyListeners();
+  }
+
+  void _clearSession() {
+    _stopListening();
     role = null;
     phone = null;
+    uid = null;
     currentCraftsmanId = null;
+    if (cloud) {
+      specialties = [];
+      areas = [];
+      craftsmen = [];
+      _requests = [];
+      offers = [];
+      messages = [];
+      complaints = [];
+      ledger = [];
+      ratings = [];
+      commissionPercent = 0;
+    }
+  }
+
+  Future<void> _onAuth(String? id) async {
+    if (id == null) {
+      _clearSession();
+      booting = false;
+      notifyListeners();
+      return;
+    }
+    if (uid == id && role != null) return;
+    try {
+      var rec = await backend.getDoc('users/$id');
+      final phoneE164 = backend.currentPhone;
+      if (rec == null) {
+        final r = _pendingRole ?? Role.user;
+        rec = {
+          'role': r.name,
+          'phone': phoneE164 != null
+              ? _local(phoneE164)
+              : (_pendingPhone ?? ''),
+          'createdAt': _now.millisecondsSinceEpoch,
+        };
+        await backend.commit([WriteOp.set('users/$id', rec)]);
+      }
+      uid = id;
+      role =
+          Role.values.where((r) => r.name == rec!['role']).firstOrNull ??
+          Role.user;
+      phone = rec['phone'] as String?;
+      currentCraftsmanId = role == Role.craftsman ? id : null;
+      _startListening();
+    } catch (_) {
+      await backend.signOut();
+      _clearSession();
+      notice = 'تعذّر فتح حسابك. اتأكد من الاتصال وجرّب تاني.';
+    }
+    booting = false;
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- listening
+
+  void _stopListening() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+    _craftsmanQuerySig = null;
+    _requestSubs.clear();
+    _settingsLoaded = _specLoaded = _areasLoaded = false;
+    _settingsExists = false;
+  }
+
+  void _listen(List<DataQuery> q, void Function(List<Map<String, dynamic>>) f) {
+    _subs.add(
+      backend.watch(q).listen((docs) {
+        f(docs);
+        notifyListeners();
+      }),
+    );
+  }
+
+  final _requestSubs = <StreamSubscription>[];
+  String? _craftsmanQuerySig;
+
+  void _startListening() {
+    final me = uid!;
+    _listen([const DataQuery('specialties')], (d) {
+      specialties = d.map(specialtyFromMap).toList();
+      _specLoaded = true;
+      _maybeSeed();
+    });
+    _listen([const DataQuery('areas')], (d) {
+      areas = d.map(areaFromMap).toList();
+      _areasLoaded = true;
+      _maybeSeed();
+    });
+    _listen([const DataQuery('settings')], (d) {
+      final app = d.where((x) => x['id'] == 'app').firstOrNull;
+      _settingsExists = app != null;
+      commissionPercent = (app?['commissionPercent'] as num?)?.toDouble() ?? 0;
+      _settingsLoaded = true;
+      _maybeSeed();
+    });
+
+    switch (role!) {
+      case Role.user:
+        _listen([
+          DataQuery('requests', equals: {'userId': me}),
+        ], (d) => _requests = d.map(requestFromMap).toList());
+        _listen([
+          DataQuery('offers', equals: {'requestUserId': me}),
+        ], (d) => offers = d.map(offerFromMap).toList());
+        _listen([
+          DataQuery('messages', equals: {'userId': me}),
+        ], (d) => messages = d.map(messageFromMap).toList());
+        _listen([
+          const DataQuery('craftsmen', equals: {'status': 'approved'}),
+        ], (d) => craftsmen = d.map(craftsmanFromMap).toList());
+        _listen([
+          const DataQuery('ratings', equals: {'fromRole': 'user'}),
+          DataQuery('ratings', equals: {'toId': me}),
+        ], (d) => ratings = d.map(ratingFromMap).toList());
+      case Role.craftsman:
+        _listen([DataQuery('craftsmen', docId: me)], (d) {
+          craftsmen = d.map(craftsmanFromMap).toList();
+          _refreshCraftsmanQueries();
+        });
+        _listen([
+          DataQuery('offers', equals: {'craftsmanId': me}),
+        ], (d) => offers = d.map(offerFromMap).toList());
+        _listen([
+          DataQuery('messages', equals: {'craftsmanId': me}),
+        ], (d) => messages = d.map(messageFromMap).toList());
+        _listen([
+          DataQuery('ledger', equals: {'craftsmanId': me}),
+        ], (d) => ledger = d.map(ledgerFromMap).toList());
+        _listen([
+          const DataQuery('ratings', equals: {'fromRole': 'user'}),
+          DataQuery('ratings', equals: {'fromUid': me}),
+        ], (d) => ratings = d.map(ratingFromMap).toList());
+      case Role.admin:
+        _listen([
+          const DataQuery('craftsmen'),
+        ], (d) => craftsmen = d.map(craftsmanFromMap).toList());
+        _listen([
+          const DataQuery('requests'),
+        ], (d) => _requests = d.map(requestFromMap).toList());
+        _listen([
+          const DataQuery('offers'),
+        ], (d) => offers = d.map(offerFromMap).toList());
+        _listen([
+          const DataQuery('complaints'),
+        ], (d) => complaints = d.map(complaintFromMap).toList());
+        _listen([
+          const DataQuery('ledger'),
+        ], (d) => ledger = d.map(ledgerFromMap).toList());
+        _listen([
+          const DataQuery('ratings'),
+        ], (d) => ratings = d.map(ratingFromMap).toList());
+    }
+  }
+
+  /// An approved craftsman listens to the open requests of each of his
+  /// (specialty, area) pairs, plus every request he sent an offer on. One
+  /// query per pair, because the rules check both values.
+  void _refreshCraftsmanQueries() {
+    final c = currentCraftsman;
+    final approved = c?.status == CraftsmanStatus.approved;
+    final sig = approved
+        ? '${(List.of(c!.specialtyIds)..sort()).join(',')}|${(List.of(c.areaIds)..sort()).join(',')}'
+        : '';
+    if (sig == _craftsmanQuerySig) return;
+    _craftsmanQuerySig = sig;
+    for (final s in _requestSubs) {
+      s.cancel();
+      _subs.remove(s);
+    }
+    _requestSubs.clear();
+    if (!approved) {
+      _requests = [];
+      return;
+    }
+    final queries = [
+      DataQuery('requests', arrayContains: MapEntry('offerCraftsmanIds', uid)),
+      for (final s in c!.specialtyIds)
+        for (final a in c.areaIds)
+          DataQuery(
+            'requests',
+            equals: {'status': 'open', 'specialtyId': s, 'areaId': a},
+          ),
+    ];
+    final sub = backend.watch(queries).listen((d) {
+      _requests = d.map(requestFromMap).toList();
+      notifyListeners();
+    });
+    _requestSubs.add(sub);
+    _subs.add(sub);
+  }
+
+  /// A new project has no specialties and areas: the first admin session
+  /// writes the starting lists once (never again, so deleting them sticks).
+  void _maybeSeed() {
+    if (role != Role.admin) return;
+    if (!(_settingsLoaded && _specLoaded && _areasLoaded)) return;
+    if (_settingsExists) return;
+    _settingsExists = true;
+    final seed = MockData.build(_now);
+    _write([
+      WriteOp.set('settings/app', {'commissionPercent': 0}),
+      for (final s in seed.specialties)
+        WriteOp.set('specialties/${s.id}', specialtyToMap(s)),
+      for (final a in seed.areas) WriteOp.set('areas/${a.id}', areaToMap(a)),
+    ]);
+  }
+
+  /// Sends changes to the backend without making the screen wait. A refused
+  /// write shows a notice.
+  void _write(List<WriteOp> ops) {
+    if (!cloud || ops.isEmpty) return;
+    unawaited(
+      backend.commit(ops).catchError((_) {
+        _notice('تعذّر حفظ التغيير. اتأكد من الاتصال وجرّب تاني.');
+      }),
+    );
   }
 
   // ---------------------------------------------------------------- lookups
@@ -100,10 +441,22 @@ class AppState extends ChangeNotifier {
   String areaName(String id) =>
       areas.where((a) => a.id == id).firstOrNull?.name ?? '-';
 
-  Craftsman craftsman(String id) => craftsmen.firstWhere((c) => c.id == id);
+  /// A craftsman by id. A craftsman that cannot be read (for example one who
+  /// was suspended) shows as a dash instead of breaking the screen.
+  Craftsman craftsman(String id) =>
+      craftsmen.where((c) => c.id == id).firstOrNull ??
+      Craftsman(
+        id: id,
+        name: '-',
+        phone: '',
+        specialtyIds: [],
+        areaIds: [],
+        status: CraftsmanStatus.suspended,
+      );
 
-  Craftsman? get currentCraftsman =>
-      currentCraftsmanId == null ? null : craftsman(currentCraftsmanId!);
+  Craftsman? get currentCraftsman => currentCraftsmanId == null
+      ? null
+      : craftsmen.where((c) => c.id == currentCraftsmanId).firstOrNull;
 
   /// The signed-in craftsman. Only valid after registration.
   Craftsman get me => currentCraftsman!;
@@ -115,51 +468,60 @@ class AppState extends ChangeNotifier {
   Offer offer(String id) => offers.firstWhere((o) => o.id == id);
 
   /// Offers on a request, cheapest first. Withdrawn offers are left out.
-  List<Offer> offersFor(String requestId) => offers
-      .where((o) =>
-          o.requestId == requestId && o.status != OfferStatus.withdrawn)
-      .toList()
-    ..sort((a, b) => a.price.compareTo(b.price));
+  List<Offer> offersFor(String requestId) =>
+      offers
+          .where(
+            (o) =>
+                o.requestId == requestId && o.status != OfferStatus.withdrawn,
+          )
+          .toList()
+        ..sort((a, b) => a.price.compareTo(b.price));
 
   /// The signed-in craftsman's live offer on a request (not withdrawn).
   Offer? myOfferOn(String requestId) => offers
-      .where((o) =>
-          o.requestId == requestId &&
-          o.craftsmanId == currentCraftsmanId &&
-          o.status != OfferStatus.withdrawn)
+      .where(
+        (o) =>
+            o.requestId == requestId &&
+            o.craftsmanId == currentCraftsmanId &&
+            o.status != OfferStatus.withdrawn,
+      )
       .firstOrNull;
 
   // ------------------------------------------------------------ user flow
 
   List<ServiceRequest> get myRequests {
-    final list = requests.where((r) => r.userId == mockUserId).toList()
+    final list = requests.where((r) => r.userId == userId).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
   }
 
+  /// Posts a request (text only in version 1).
   ServiceRequest postRequest({
     required String specialtyId,
     required String areaId,
     required String description,
-    required int photoCount,
   }) {
+    final id = _id('r');
     final r = ServiceRequest(
-      id: _id('r'),
-      userId: mockUserId,
+      id: id,
+      userId: userId,
       userName: mockUserName,
       specialtyId: specialtyId,
       areaId: areaId,
       description: description,
-      photoCount: photoCount,
       createdAt: _now,
     );
-    requests.add(r);
+    _requests.add(r);
+    _write([WriteOp.set('requests/$id', requestToMap(r))]);
     notifyListeners();
     return r;
   }
 
   void cancelRequest(String requestId) {
     request(requestId).status = RequestStatus.cancelled;
+    _write([
+      WriteOp.set('requests/$requestId', {'status': 'cancelled'}),
+    ]);
     notifyListeners();
   }
 
@@ -176,6 +538,12 @@ class AppState extends ChangeNotifier {
     if (r.status != RequestStatus.expired) return;
     r.status = RequestStatus.open;
     r.openedAt = _now;
+    _write([
+      WriteOp.set('requests/$requestId', {
+        'status': 'open',
+        'openedAt': _now.millisecondsSinceEpoch,
+      }),
+    ]);
     notifyListeners();
   }
 
@@ -185,12 +553,22 @@ class AppState extends ChangeNotifier {
     final req = request(chosen.requestId);
     if (req.status != RequestStatus.open) return;
     if (chosen.status != OfferStatus.pending) return;
+    final ops = <WriteOp>[];
     for (final o in offers.where(
-        (o) => o.requestId == req.id && o.status != OfferStatus.withdrawn)) {
+      (o) => o.requestId == req.id && o.status != OfferStatus.withdrawn,
+    )) {
       o.status = o.id == offerId ? OfferStatus.accepted : OfferStatus.rejected;
+      ops.add(WriteOp.set('offers/${o.id}', {'status': o.status.name}));
     }
     req.acceptedOfferId = offerId;
     req.status = RequestStatus.inProgress;
+    ops.add(
+      WriteOp.set('requests/${req.id}', {
+        'status': 'inProgress',
+        'acceptedOfferId': offerId,
+      }),
+    );
+    _write(ops);
     notifyListeners();
   }
 
@@ -205,19 +583,23 @@ class AppState extends ChangeNotifier {
     final accepted = offer(req.acceptedOfferId!);
     final c = craftsman(accepted.craftsmanId);
     final price = accepted.price;
+    final duesBefore = c.dues;
+    final ledgerBefore = ledger.length;
 
     if (method == PaymentMethod.cash) {
       final due = commissionFor(price, commissionPercent);
       if (due > 0) {
         c.dues = round2(c.dues + due);
-        ledger.add(LedgerEntry(
-          id: _id('l'),
-          craftsmanId: c.id,
-          requestId: req.id,
-          type: LedgerType.commissionDue,
-          amount: due,
-          createdAt: _now,
-        ));
+        ledger.add(
+          LedgerEntry(
+            id: _id('l'),
+            craftsmanId: c.id,
+            requestId: req.id,
+            type: LedgerType.commissionDue,
+            amount: due,
+            createdAt: _now,
+          ),
+        );
       }
     } else {
       final split = splitOnlinePayment(
@@ -226,34 +608,40 @@ class AppState extends ChangeNotifier {
         outstandingDues: c.dues,
       );
       if (split.duesCleared > 0) {
-        ledger.add(LedgerEntry(
-          id: _id('l'),
-          craftsmanId: c.id,
-          requestId: req.id,
-          type: LedgerType.dueSettled,
-          amount: split.duesCleared,
-          createdAt: _now,
-        ));
+        ledger.add(
+          LedgerEntry(
+            id: _id('l'),
+            craftsmanId: c.id,
+            requestId: req.id,
+            type: LedgerType.dueSettled,
+            amount: split.duesCleared,
+            createdAt: _now,
+          ),
+        );
       }
       if (split.commissionTaken > 0) {
-        ledger.add(LedgerEntry(
-          id: _id('l'),
-          craftsmanId: c.id,
-          requestId: req.id,
-          type: LedgerType.onlineCommission,
-          amount: split.commissionTaken,
-          createdAt: _now,
-        ));
+        ledger.add(
+          LedgerEntry(
+            id: _id('l'),
+            craftsmanId: c.id,
+            requestId: req.id,
+            type: LedgerType.onlineCommission,
+            amount: split.commissionTaken,
+            createdAt: _now,
+          ),
+        );
       }
       if (split.commissionLeftAsDue > 0) {
-        ledger.add(LedgerEntry(
-          id: _id('l'),
-          craftsmanId: c.id,
-          requestId: req.id,
-          type: LedgerType.commissionDue,
-          amount: split.commissionLeftAsDue,
-          createdAt: _now,
-        ));
+        ledger.add(
+          LedgerEntry(
+            id: _id('l'),
+            craftsmanId: c.id,
+            requestId: req.id,
+            type: LedgerType.commissionDue,
+            amount: split.commissionLeftAsDue,
+            createdAt: _now,
+          ),
+        );
       }
       c.dues = round2(c.dues - split.duesCleared + split.commissionLeftAsDue);
     }
@@ -261,29 +649,55 @@ class AppState extends ChangeNotifier {
     req.paymentMethod = method;
     req.status = RequestStatus.done;
     c.jobsDone += 1;
+    _write([
+      WriteOp.set('requests/${req.id}', {
+        'status': 'done',
+        'paymentMethod': method.name,
+      }),
+      // Dues and the job count are added to, so two jobs finishing at the
+      // same moment cannot overwrite each other.
+      WriteOp.set(
+        'craftsmen/${c.id}',
+        const {},
+        increments: {'dues': round2(c.dues - duesBefore), 'jobsDone': 1},
+      ),
+      for (final l in ledger.skip(ledgerBefore))
+        WriteOp.set('ledger/${l.id}', ledgerToMap(l)),
+    ]);
     notifyListeners();
   }
 
   void fileComplaint(String requestId, String text) {
     final req = request(requestId);
-    final accepted =
-        req.acceptedOfferId == null ? null : offer(req.acceptedOfferId!);
-    complaints.add(Complaint(
-      id: _id('k'),
-      requestId: requestId,
-      fromName: req.userName,
-      aboutName: accepted == null ? '-' : craftsman(accepted.craftsmanId).name,
-      text: text,
-      createdAt: _now,
-    ));
+    final accepted = req.acceptedOfferId == null
+        ? null
+        : offer(req.acceptedOfferId!);
+    complaints.add(
+      Complaint(
+        id: _id('k'),
+        requestId: requestId,
+        fromName: req.userName,
+        aboutName: accepted == null
+            ? '-'
+            : craftsman(accepted.craftsmanId).name,
+        text: text,
+        createdAt: _now,
+        fromUserId: userId,
+      ),
+    );
+    _write([
+      WriteOp.set(
+        'complaints/${complaints.last.id}',
+        complaintToMap(complaints.last),
+      ),
+    ]);
     notifyListeners();
   }
 
   // ------------------------------------------------------- craftsman flow
 
   /// Open requests that match the craftsman's specialties and areas.
-  List<ServiceRequest> incomingRequests(
-      {String? specialtyId, String? areaId}) {
+  List<ServiceRequest> incomingRequests({String? specialtyId, String? areaId}) {
     final c = me;
     final list = requests.where((r) {
       if (r.status != RequestStatus.open) return false;
@@ -292,8 +706,7 @@ class AppState extends ChangeNotifier {
       if (specialtyId != null && r.specialtyId != specialtyId) return false;
       if (areaId != null && r.areaId != areaId) return false;
       return true;
-    }).toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
   }
 
@@ -302,15 +715,30 @@ class AppState extends ChangeNotifier {
     required double price,
     required String note,
   }) {
+    final req = request(requestId);
     final o = Offer(
       id: _id('o'),
       requestId: requestId,
+      requestUserId: req.userId,
       craftsmanId: _craftsmanId,
       price: price,
       note: note,
       createdAt: _now,
     );
     offers.add(o);
+    if (!req.offerCraftsmanIds.contains(_craftsmanId)) {
+      req.offerCraftsmanIds.add(_craftsmanId);
+    }
+    _write([
+      WriteOp.set('offers/${o.id}', offerToMap(o)),
+      WriteOp.set(
+        'requests/$requestId',
+        const {},
+        arrayUnions: {
+          'offerCraftsmanIds': [_craftsmanId],
+        },
+      ),
+    ]);
     notifyListeners();
     return o;
   }
@@ -323,20 +751,27 @@ class AppState extends ChangeNotifier {
     if (o.status != OfferStatus.pending) return false;
     if (request(o.requestId).status != RequestStatus.open) return false;
     o.status = OfferStatus.withdrawn;
+    _write([
+      WriteOp.set('offers/${o.id}', {'status': 'withdrawn'}),
+    ]);
     notifyListeners();
     return true;
   }
 
-  List<Offer> get myOffers => offers
-      .where((o) =>
-          o.craftsmanId == _craftsmanId && o.status != OfferStatus.withdrawn)
-      .toList()
-    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  List<Offer> get myOffers =>
+      offers
+          .where(
+            (o) =>
+                o.craftsmanId == _craftsmanId &&
+                o.status != OfferStatus.withdrawn &&
+                _requests.any((r) => r.id == o.requestId),
+          )
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  List<LedgerEntry> get myLedger => ledger
-      .where((l) => l.craftsmanId == _craftsmanId)
-      .toList()
-    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  List<LedgerEntry> get myLedger =>
+      ledger.where((l) => l.craftsmanId == _craftsmanId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   // ------------------------------------------------------------------ chat
 
@@ -347,12 +782,24 @@ class AppState extends ChangeNotifier {
   void sendMessage(String offerId, String text) {
     final r = role;
     if (r == null || r == Role.admin) return;
-    messages.add(ChatMessage(
+    final o = offer(offerId);
+    final m = ChatMessage(
       offerId: offerId,
+      userId: o.requestUserId.isNotEmpty
+          ? o.requestUserId
+          : request(o.requestId).userId,
+      craftsmanId: o.craftsmanId,
       fromRole: r,
       text: text,
       sentAt: _now,
-    ));
+    );
+    messages.add(m);
+    _write([
+      WriteOp.set(
+        'messages/${cloud ? backend.newId() : _id('m')}',
+        messageToMap(m, uid ?? ''),
+      ),
+    ]);
     notifyListeners();
   }
 
@@ -361,11 +808,13 @@ class AppState extends ChangeNotifier {
     final ids = messages.map((m) => m.offerId).toSet();
     final list = offers.where((o) {
       if (!ids.contains(o.id)) return false;
+      if (!_requests.any((r) => r.id == o.requestId)) return false;
       if (role == Role.craftsman) return o.craftsmanId == _craftsmanId;
-      return request(o.requestId).userId == mockUserId;
+      return request(o.requestId).userId == userId;
     }).toList();
-    list.sort((a, b) =>
-        thread(b.id).last.sentAt.compareTo(thread(a.id).last.sentAt));
+    list.sort(
+      (a, b) => thread(b.id).last.sentAt.compareTo(thread(a.id).last.sentAt),
+    );
     return list;
   }
 
@@ -374,48 +823,51 @@ class AppState extends ChangeNotifier {
   /// Creates the craftsman account of the signed-in phone, or updates it when
   /// a rejected craftsman resubmits. Either way the account goes to
   /// [CraftsmanStatus.pending] and the old rejection reason is cleared.
-  /// Returns false when the data is incomplete or the account cannot resubmit.
+  /// The admin decides on the name, phone, specialties and areas. Returns
+  /// false when the data is incomplete or the account cannot resubmit.
   bool submitRegistration({
     required String name,
     required List<String> specialtyIds,
     required List<String> areaIds,
-    required bool idPhoto,
-    required bool personalPhoto,
   }) {
     if (role != Role.craftsman || phone == null) return false;
-    if (name.trim().length < 3 ||
-        specialtyIds.isEmpty ||
-        areaIds.isEmpty ||
-        !idPhoto ||
-        !personalPhoto) {
+    if (name.trim().length < 3 || specialtyIds.isEmpty || areaIds.isEmpty) {
       return false;
     }
     final existing = currentCraftsman;
     if (existing != null && existing.status != CraftsmanStatus.rejected) {
       return false;
     }
+    final id = existing?.id ?? (uid ?? _id('c'));
     if (existing == null) {
       final c = Craftsman(
-        id: _id('c'),
+        id: id,
         name: name.trim(),
         phone: phone!,
         specialtyIds: List.of(specialtyIds),
         areaIds: List.of(areaIds),
         status: CraftsmanStatus.pending,
-        idPhotoUploaded: idPhoto,
-        personalPhotoUploaded: personalPhoto,
       );
       craftsmen.add(c);
       currentCraftsmanId = c.id;
+      _write([WriteOp.set('craftsmen/$id', craftsmanToMap(c))]);
     } else {
       existing
         ..name = name.trim()
         ..specialtyIds = List.of(specialtyIds)
         ..areaIds = List.of(areaIds)
-        ..idPhotoUploaded = idPhoto
-        ..personalPhotoUploaded = personalPhoto
         ..status = CraftsmanStatus.pending
         ..rejectionReason = null;
+      // Only the form fields: dues and job count are never sent from here.
+      _write([
+        WriteOp.set('craftsmen/$id', {
+          'name': existing.name,
+          'specialtyIds': existing.specialtyIds,
+          'areaIds': existing.areaIds,
+          'status': 'pending',
+          'rejectionReason': null,
+        }),
+      ]);
     }
     notifyListeners();
     return true;
@@ -451,15 +903,18 @@ class AppState extends ChangeNotifier {
     }
     if (ratingBy(requestId, r!) != null) return false;
     final accepted = offer(req.acceptedOfferId!);
-    ratings.add(Rating(
-      id: _id('g'),
+    final rating = Rating(
+      id: cloud ? '${requestId}_${r.name}' : _id('g'),
       requestId: requestId,
+      fromUid: uid ?? '',
       fromRole: r,
       toId: r == Role.user ? accepted.craftsmanId : req.userId,
       stars: stars,
       comment: comment.trim(),
       createdAt: _now,
-    ));
+    );
+    ratings.add(rating);
+    _write([WriteOp.set('ratings/${rating.id}', ratingToMap(rating))]);
     notifyListeners();
     return true;
   }
@@ -470,6 +925,12 @@ class AppState extends ChangeNotifier {
     final c = craftsman(id);
     c.status = status;
     if (status == CraftsmanStatus.approved) c.rejectionReason = null;
+    _write([
+      WriteOp.set('craftsmen/$id', {
+        'status': status.name,
+        if (status == CraftsmanStatus.approved) 'rejectionReason': null,
+      }),
+    ]);
     notifyListeners();
   }
 
@@ -481,27 +942,39 @@ class AppState extends ChangeNotifier {
     final c = craftsman(id);
     c.status = CraftsmanStatus.rejected;
     c.rejectionReason = text;
+    _write([
+      WriteOp.set('craftsmen/$id', {
+        'status': 'rejected',
+        'rejectionReason': text,
+      }),
+    ]);
     notifyListeners();
     return true;
   }
 
   void addSpecialty(String name) {
-    specialties.add(Specialty(_id('s'), name));
+    final sp = Specialty(_id('s'), name);
+    specialties.add(sp);
+    _write([WriteOp.set('specialties/${sp.id}', specialtyToMap(sp))]);
     notifyListeners();
   }
 
   void removeSpecialty(String id) {
     specialties.removeWhere((s) => s.id == id);
+    _write([WriteOp.delete('specialties/$id')]);
     notifyListeners();
   }
 
   void addArea(String name) {
-    areas.add(Area(_id('a'), name));
+    final ar = Area(_id('a'), name);
+    areas.add(ar);
+    _write([WriteOp.set('areas/${ar.id}', areaToMap(ar))]);
     notifyListeners();
   }
 
   void removeArea(String id) {
     areas.removeWhere((a) => a.id == id);
+    _write([WriteOp.delete('areas/$id')]);
     notifyListeners();
   }
 
@@ -509,12 +982,18 @@ class AppState extends ChangeNotifier {
   bool setCommission(double percent) {
     if (percent.isNaN || percent < 0 || percent > 100) return false;
     commissionPercent = percent;
+    _write([
+      WriteOp.set('settings/app', {'commissionPercent': percent}),
+    ]);
     notifyListeners();
     return true;
   }
 
   void resolveComplaint(String id) {
     complaints.firstWhere((c) => c.id == id).status = ComplaintStatus.resolved;
+    _write([
+      WriteOp.set('complaints/$id', {'status': 'resolved'}),
+    ]);
     notifyListeners();
   }
 
@@ -524,14 +1003,20 @@ class AppState extends ChangeNotifier {
     final paid = amount > c.dues ? c.dues : amount;
     if (paid <= 0) return;
     c.dues = round2(c.dues - paid);
-    ledger.add(LedgerEntry(
-      id: _id('l'),
-      craftsmanId: c.id,
-      requestId: null,
-      type: LedgerType.dueSettled,
-      amount: paid,
-      createdAt: _now,
-    ));
+    ledger.add(
+      LedgerEntry(
+        id: _id('l'),
+        craftsmanId: c.id,
+        requestId: null,
+        type: LedgerType.dueSettled,
+        amount: paid,
+        createdAt: _now,
+      ),
+    );
+    _write([
+      WriteOp.set('craftsmen/${c.id}', const {}, increments: {'dues': -paid}),
+      WriteOp.set('ledger/${ledger.last.id}', ledgerToMap(ledger.last)),
+    ]);
     notifyListeners();
   }
 }
@@ -539,7 +1024,7 @@ class AppState extends ChangeNotifier {
 /// Gives every screen access to [AppState] and rebuilds it on change.
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child})
-      : super(notifier: state);
+    : super(notifier: state);
 
   static AppState of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

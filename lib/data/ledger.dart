@@ -47,7 +47,9 @@ OnlineSplit splitOnlinePayment({
   required double outstandingDues,
 }) {
   var remaining = price;
-  final duesCleared = round2(outstandingDues < remaining ? outstandingDues : remaining);
+  final duesCleared = round2(
+    outstandingDues < remaining ? outstandingDues : remaining,
+  );
   remaining = round2(remaining - duesCleared);
 
   final commission = commissionFor(price, ratePercent);

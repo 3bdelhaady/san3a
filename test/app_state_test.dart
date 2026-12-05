@@ -77,7 +77,10 @@ void main() {
 
   test('posting a request makes it the first of my requests', () {
     final r = s.postRequest(
-        specialtyId: 's3', areaId: 'a1', description: 'باب مكسور', photoCount: 1);
+      specialtyId: 's3',
+      areaId: 'a1',
+      description: 'باب مكسور',
+    );
     expect(s.myRequests.first.id, r.id);
     expect(r.status, RequestStatus.open);
   });
@@ -87,28 +90,22 @@ void main() {
       s.signIn(Role.craftsman, '01199999999');
       expect(s.currentCraftsman, isNull);
       final ok = s.submitRegistration(
-          name: 'سامي محمود',
-          specialtyIds: ['s3'],
-          areaIds: ['a1'],
-          idPhoto: true,
-          personalPhoto: true);
+        name: 'سامي محمود',
+        specialtyIds: ['s3'],
+        areaIds: ['a1'],
+      );
       expect(ok, isTrue);
       expect(s.currentCraftsman!.status, CraftsmanStatus.pending);
     });
 
     test('incomplete registration is refused', () {
       s.signIn(Role.craftsman, '01199999999');
-      bool go({String name = 'سامي محمود', bool id = true, bool me = true,
-              List<String> sp = const ['s3'], List<String> ar = const ['a1']}) =>
-          s.submitRegistration(
-              name: name,
-              specialtyIds: sp,
-              areaIds: ar,
-              idPhoto: id,
-              personalPhoto: me);
+      bool go({
+        String name = 'سامي محمود',
+        List<String> sp = const ['s3'],
+        List<String> ar = const ['a1'],
+      }) => s.submitRegistration(name: name, specialtyIds: sp, areaIds: ar);
       expect(go(name: 'ab'), isFalse);
-      expect(go(id: false), isFalse);
-      expect(go(me: false), isFalse);
       expect(go(sp: []), isFalse);
       expect(go(ar: []), isFalse);
       expect(s.currentCraftsman, isNull);
@@ -117,23 +114,23 @@ void main() {
     test('only a rejected craftsman can resubmit', () {
       // c1 is approved: refused.
       expect(
-          s.submitRegistration(
-              name: 'أحمد علي',
-              specialtyIds: ['s1'],
-              areaIds: ['a1'],
-              idPhoto: true,
-              personalPhoto: true),
-          isFalse);
+        s.submitRegistration(
+          name: 'أحمد علي',
+          specialtyIds: ['s1'],
+          areaIds: ['a1'],
+        ),
+        isFalse,
+      );
       s.signIn(Role.craftsman, '01000000005'); // c5 rejected
       expect(s.currentCraftsman!.status, CraftsmanStatus.rejected);
       expect(
-          s.submitRegistration(
-              name: 'إبراهيم فتحي',
-              specialtyIds: ['s4'],
-              areaIds: ['a3'],
-              idPhoto: true,
-              personalPhoto: true),
-          isTrue);
+        s.submitRegistration(
+          name: 'إبراهيم فتحي',
+          specialtyIds: ['s4'],
+          areaIds: ['a3'],
+        ),
+        isTrue,
+      );
       expect(s.craftsman('c5').status, CraftsmanStatus.pending);
       expect(s.craftsman('c5').rejectionReason, isNull);
     });

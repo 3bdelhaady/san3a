@@ -1,0 +1,283 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:san3a/data/app_state.dart';
+import 'package:san3a/data/backend.dart';
+import 'package:san3a/data/models.dart';
+import 'package:san3a/data/serialization.dart';
+
+/// The cloud layer against [InMemoryBackend]: several [AppState]s on one
+/// shared database act like several phones.
+void main() {
+  late InMemoryBackend db;
+
+  setUp(() {
+    db = InMemoryBackend();
+  });
+
+  Future<AppState> phoneApp(String phone, Role pick) async {
+    final s = AppState(backend: db.session());
+    await pumpEventQueue();
+    expect(await s.sendCode(pick, phone), isNull);
+    expect(
+      await s.verifyCode(InMemoryBackend.validCode, role: pick, phone: phone),
+      isNull,
+    );
+    await pumpEventQueue();
+    return s;
+  }
+
+  Future<AppState> adminApp() async {
+    db.seed('users/uid-201000000009', {
+      'role': 'admin',
+      'phone': '01000000009',
+    });
+    final a = await phoneApp('01000000009', Role.user);
+    return a;
+  }
+
+  Future<AppState> approvedCraftsman(
+    String phone, {
+    List<String> sp = const ['s1'],
+    List<String> ar = const ['a1'],
+  }) async {
+    final c = await phoneApp(phone, Role.craftsman);
+    expect(
+      c.submitRegistration(
+        name: 'صنايعي تجريبي',
+        specialtyIds: sp,
+        areaIds: ar,
+      ),
+      isTrue,
+    );
+    await pumpEventQueue();
+    return c;
+  }
+
+  test('serialization round trips every model', () {
+    final r = ServiceRequest(
+      id: 'r',
+      userId: 'u',
+      userName: 'n',
+      specialtyId: 's1',
+      areaId: 'a1',
+      description: 'd',
+      photoUrls: ['p.jpg'],
+      createdAt: DateTime.fromMillisecondsSinceEpoch(1000),
+      status: RequestStatus.inProgress,
+      acceptedOfferId: 'o',
+      paymentMethod: PaymentMethod.online,
+      offerCraftsmanIds: ['c'],
+    );
+    final back = requestFromMap({...requestToMap(r), 'id': 'r'});
+    expect(back.status, RequestStatus.inProgress);
+    expect(back.paymentMethod, PaymentMethod.online);
+    expect(back.photoUrls, ['p.jpg']);
+    expect(back.offerCraftsmanIds, ['c']);
+    expect(back.openedAt, r.openedAt);
+
+    final l = LedgerEntry(
+      id: 'l',
+      craftsmanId: 'c',
+      requestId: null,
+      type: LedgerType.onlineCommission,
+      amount: 12.5,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(5),
+    );
+    final lb = ledgerFromMap({...ledgerToMap(l), 'id': 'l'});
+    expect(lb.type, LedgerType.onlineCommission);
+    expect(lb.amount, 12.5);
+    expect(lb.requestId, isNull);
+  });
+
+  group('sign-in and roles', () {
+    test('a wrong code is refused with a message', () async {
+      final s = AppState(backend: db.session());
+      await s.sendCode(Role.user, '01012345678');
+      final problem = await s.verifyCode(
+        '000000',
+        role: Role.user,
+        phone: '01012345678',
+      );
+      expect(problem, isNotNull);
+      expect(s.role, isNull);
+    });
+
+    test(
+      'a first sign-in creates the user record with the chosen role',
+      () async {
+        final u = await phoneApp('01012345678', Role.user);
+        expect(u.role, Role.user);
+        expect(db.docs['users/${u.uid}']!['role'], 'user');
+        final c = await phoneApp('01112345678', Role.craftsman);
+        expect(c.role, Role.craftsman);
+        expect(c.currentCraftsman, isNull); // must register
+      },
+    );
+
+    test(
+      'the role comes from the record, not from the button pressed',
+      () async {
+        final c = await phoneApp('01112345678', Role.craftsman);
+        await c.signOut();
+        await pumpEventQueue();
+        expect(c.role, isNull);
+        // Signs in through the customer button: still a craftsman.
+        expect(await c.sendCode(Role.user, '01112345678'), isNull);
+        await c.verifyCode(
+          InMemoryBackend.validCode,
+          role: Role.user,
+          phone: '01112345678',
+        );
+        await pumpEventQueue();
+        expect(c.role, Role.craftsman);
+      },
+    );
+
+    test('nobody can become admin from the app', () async {
+      final a = await phoneApp('01234567890', Role.admin);
+      expect(a.role, Role.user);
+      expect(db.docs['users/${a.uid}']!['role'], 'user');
+    });
+
+    test('an admin record opens the admin and seeds the lists once', () async {
+      final a = await adminApp();
+      expect(a.role, Role.admin);
+      expect(a.specialties, isNotEmpty);
+      expect(a.areas, isNotEmpty);
+      expect(db.docs['settings/app']!['commissionPercent'], 0);
+      // Deleting a specialty is not undone by the next admin session.
+      a.removeSpecialty(a.specialties.first.id);
+      await pumpEventQueue();
+      final count = a.specialties.length;
+      await a.signOut();
+      await pumpEventQueue();
+      await a.sendCode(Role.user, '01000000009');
+      await a.verifyCode(
+        InMemoryBackend.validCode,
+        role: Role.user,
+        phone: '01000000009',
+      );
+      await pumpEventQueue();
+      expect(a.specialties.length, count);
+    });
+  });
+
+  group('registration and approval', () {
+    test('registration is pending until the admin decides', () async {
+      final c = await approvedCraftsman('01112345678');
+      expect(c.currentCraftsman!.status, CraftsmanStatus.pending);
+      expect(db.docs['craftsmen/${c.uid}']!['phone'], '01112345678');
+    });
+
+    test(
+      'admin rejects with a reason, the craftsman sees it and resubmits',
+      () async {
+        final admin = await adminApp();
+        final c = await approvedCraftsman('01112345678');
+        await pumpEventQueue();
+        expect(admin.craftsmen.map((x) => x.id), contains(c.uid));
+        expect(admin.rejectCraftsman(c.uid!, '  '), isFalse);
+        expect(admin.rejectCraftsman(c.uid!, 'الصورة مش واضحة'), isTrue);
+        await pumpEventQueue();
+        expect(c.currentCraftsman!.status, CraftsmanStatus.rejected);
+        expect(c.currentCraftsman!.rejectionReason, 'الصورة مش واضحة');
+        expect(
+          c.submitRegistration(
+            name: 'صنايعي تجريبي',
+            specialtyIds: ['s1'],
+            areaIds: ['a1'],
+          ),
+          isTrue,
+        );
+        await pumpEventQueue();
+        expect(admin.craftsman(c.uid!).status, CraftsmanStatus.pending);
+        expect(admin.craftsman(c.uid!).rejectionReason, isNull);
+      },
+    );
+  });
+
+  group('a job from request to payment', () {
+    late AppState admin, user, plumber, painter;
+    late ServiceRequest req;
+
+    setUp(() async {
+      admin = await adminApp();
+      admin.setCommission(10);
+      plumber = await approvedCraftsman('01100000001');
+      painter = await approvedCraftsman('01100000002', sp: ['s4'], ar: ['a1']);
+      admin.setCraftsmanStatus(plumber.uid!, CraftsmanStatus.approved);
+      admin.setCraftsmanStatus(painter.uid!, CraftsmanStatus.approved);
+      user = await phoneApp('01012345678', Role.user);
+      req = user.postRequest(
+        specialtyId: 's1',
+        areaId: 'a1',
+        description: 'تسريب في الحوض',
+      );
+      await pumpEventQueue();
+    });
+
+    test('only a matching craftsman sees the open request', () async {
+      expect(plumber.incomingRequests().map((r) => r.id), contains(req.id));
+      expect(painter.incomingRequests(), isEmpty);
+    });
+
+    test('offer, pick, cash job, dues and ratings', () async {
+      final offer = plumber.sendOffer(
+        requestId: req.id,
+        price: 200,
+        note: 'بكرة الصبح',
+      );
+      await pumpEventQueue();
+      expect(user.offersFor(req.id), hasLength(1));
+      expect(user.craftsmanRating(plumber.uid!).count, 0);
+
+      user.acceptOffer(offer.id);
+      await pumpEventQueue();
+      expect(plumber.offer(offer.id).status, OfferStatus.accepted);
+      expect(plumber.request(req.id).status, RequestStatus.inProgress);
+
+      user.completeJob(req.id, PaymentMethod.cash);
+      await pumpEventQueue();
+      // 10% of 200 is owed by the craftsman; the ledger has the entry.
+      expect(plumber.me.dues, 20);
+      expect(plumber.me.jobsDone, 1);
+      expect(plumber.myLedger.single.type, LedgerType.commissionDue);
+      expect(admin.craftsman(plumber.uid!).dues, 20);
+      expect(plumber.request(req.id).status, RequestStatus.done);
+
+      expect(user.rate(req.id, 5, 'ممتاز'), isTrue);
+      expect(user.rate(req.id, 4, ''), isFalse); // once per side
+      expect(plumber.rate(req.id, 4, ''), isTrue);
+      await pumpEventQueue();
+      expect(plumber.craftsmanRating(plumber.uid!).average, 5);
+      expect(plumber.ratingBy(req.id, Role.craftsman), isNotNull);
+      expect(db.docs.keys, contains('ratings/${req.id}_user'));
+
+      // Admin settles part of the dues.
+      admin.settleDues(plumber.uid!, 15);
+      await pumpEventQueue();
+      expect(plumber.me.dues, 5);
+    });
+
+    test('withdrawing, cancelling and reopening are stored', () async {
+      final offer = plumber.sendOffer(requestId: req.id, price: 100, note: '');
+      await pumpEventQueue();
+      expect(plumber.withdrawOffer(offer.id), isTrue);
+      await pumpEventQueue();
+      expect(user.offersFor(req.id), isEmpty);
+      user.cancelRequest(req.id);
+      await pumpEventQueue();
+      expect(db.docs['requests/${req.id}']!['status'], 'cancelled');
+      // The craftsman still reads the request he offered on.
+      expect(plumber.request(req.id).status, RequestStatus.cancelled);
+    });
+
+    test('chat reaches only the two sides of the offer', () async {
+      final offer = plumber.sendOffer(requestId: req.id, price: 100, note: '');
+      await pumpEventQueue();
+      user.sendMessage(offer.id, 'ممكن النهاردة؟');
+      await pumpEventQueue();
+      expect(plumber.thread(offer.id), hasLength(1));
+      expect(painter.messages, isEmpty);
+    });
+  });
+}

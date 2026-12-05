@@ -28,8 +28,10 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
     // router leaves it.
     if (state.currentCraftsman == null) return const SizedBox.shrink();
     final me = state.me;
-    final list =
-        state.incomingRequests(specialtyId: _specialtyId, areaId: _areaId);
+    final list = state.incomingRequests(
+      specialtyId: _specialtyId,
+      areaId: _areaId,
+    );
 
     final specialtyOptions = <String?, String>{
       null: 'كل التخصصات',
@@ -61,7 +63,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             child: list.isEmpty
                 ? const EmptyState(
                     icon: Icons.inbox_outlined,
-                    text: 'مفيش طلبات جديدة تناسب تخصصك ومنطقتك دلوقتي.')
+                    text: 'مفيش طلبات جديدة تناسب تخصصك ومنطقتك دلوقتي.',
+                  )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: list.length,
@@ -79,41 +82,47 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(state.specialtyName(r.specialtyId),
-                                      style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w800)),
+                                  child: Text(
+                                    state.specialtyName(r.specialtyId),
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                                 ),
                                 if (mine != null)
                                   const StatusBadge('تم إرسال عرض')
                                 else
-                                  const StatusBadge('جديد',
-                                      style: BadgeStyle.solid),
+                                  const StatusBadge(
+                                    'جديد',
+                                    style: BadgeStyle.solid,
+                                  ),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text(r.description,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: AppColors.gray700, height: 1.5)),
+                            Text(
+                              r.description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.gray700,
+                                height: 1.5,
+                              ),
+                            ),
                             const SizedBox(height: 10),
                             Row(
                               children: [
                                 const Icon(Icons.place_outlined, size: 18),
                                 const SizedBox(width: 4),
                                 Text(state.areaName(r.areaId)),
-                                if (r.photoCount > 0) ...[
-                                  const SizedBox(width: 14),
-                                  const Icon(Icons.image_outlined, size: 18),
-                                  const SizedBox(width: 4),
-                                  Text('${r.photoCount}'),
-                                ],
                                 const Spacer(),
-                                Text(timeAgo(r.createdAt),
-                                    style: const TextStyle(
-                                        fontSize: 13,
-                                        color: AppColors.gray500)),
+                                Text(
+                                  timeAgo(r.createdAt),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.gray500,
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -177,9 +186,13 @@ class _CraftsmanRequestScreenState extends State<CraftsmanRequestScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(state.specialtyName(r.specialtyId),
-                          style: const TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.w800)),
+                      child: Text(
+                        state.specialtyName(r.specialtyId),
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                     RequestStatusBadge(r.status),
                   ],
@@ -187,8 +200,6 @@ class _CraftsmanRequestScreenState extends State<CraftsmanRequestScreen> {
                 const SizedBox(height: 8),
                 Text(r.description, style: const TextStyle(height: 1.6)),
                 const SizedBox(height: 10),
-                PhotoRow(count: r.photoCount),
-                if (r.photoCount > 0) const SizedBox(height: 10),
                 InfoRow('المنطقة', state.areaName(r.areaId)),
                 InfoRow('نُشر', timeAgo(r.createdAt)),
               ],
@@ -204,17 +215,23 @@ class _CraftsmanRequestScreenState extends State<CraftsmanRequestScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(money(mine.price),
-                            style: const TextStyle(
-                                fontSize: 26, fontWeight: FontWeight.w900)),
+                        child: Text(
+                          money(mine.price),
+                          style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
                       ),
                       OfferStatusBadge(mine.status),
                     ],
                   ),
                   if (mine.note.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(mine.note,
-                        style: const TextStyle(color: AppColors.gray700)),
+                    Text(
+                      mine.note,
+                      style: const TextStyle(color: AppColors.gray700),
+                    ),
                   ],
                 ],
               ),
@@ -231,11 +248,12 @@ class _CraftsmanRequestScreenState extends State<CraftsmanRequestScreen> {
               OutlinedButton(
                 key: const Key('withdraw-offer'),
                 onPressed: () async {
-                  final ok = await confirmDialog(context,
-                      title: 'سحب العرض',
-                      body:
-                          'هيتشال عرضك من الطلب. تقدر تبعت عرض جديد بعدها طالما الطلب لسه مفتوح.',
-                      yes: 'سحب العرض');
+                  final ok = await confirmDialog(
+                    context,
+                    title: 'سحب العرض',
+                    body: 'هيتشال عرضك من الطلب. تقدر تبعت عرض جديد بعدها طالما الطلب لسه مفتوح.',
+                    yes: 'سحب العرض',
+                  );
                   if (ok && context.mounted) {
                     state.withdrawOffer(mine.id);
                     showToast(context, 'تم سحب عرضك');
@@ -262,7 +280,9 @@ class _CraftsmanRequestScreenState extends State<CraftsmanRequestScreen> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: const InputDecoration(
-                        labelText: 'السعر بالجنيه', suffixText: 'ج.م'),
+                      labelText: 'السعر بالجنيه',
+                      suffixText: 'ج.م',
+                    ),
                     validator: (v) {
                       final n = int.tryParse(v ?? '');
                       if (n == null || n <= 0) return 'اكتب سعر صحيح';
@@ -276,8 +296,9 @@ class _CraftsmanRequestScreenState extends State<CraftsmanRequestScreen> {
                     minLines: 3,
                     maxLines: 5,
                     decoration: const InputDecoration(
-                        labelText: 'ملاحظات للعميل (اختياري)',
-                        alignLabelWithHint: true),
+                      labelText: 'ملاحظات للعميل (اختياري)',
+                      alignLabelWithHint: true,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
@@ -317,16 +338,21 @@ class MyWorkScreen extends StatelessWidget {
     final me = state.me;
     final offers = state.myOffers;
     final active = offers
-        .where((o) =>
-            o.status == OfferStatus.accepted &&
-            state.request(o.requestId).status == RequestStatus.inProgress)
+        .where(
+          (o) =>
+              o.status == OfferStatus.accepted &&
+              state.request(o.requestId).status == RequestStatus.inProgress,
+        )
         .toList();
-    final pending =
-        offers.where((o) => o.status == OfferStatus.pending).toList();
+    final pending = offers
+        .where((o) => o.status == OfferStatus.pending)
+        .toList();
     final done = offers
-        .where((o) =>
-            o.status == OfferStatus.accepted &&
-            state.request(o.requestId).status == RequestStatus.done)
+        .where(
+          (o) =>
+              o.status == OfferStatus.accepted &&
+              state.request(o.requestId).status == RequestStatus.done,
+        )
         .toList();
     final ledger = state.myLedger;
 
@@ -341,19 +367,29 @@ class MyWorkScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('مستحقات عليك للمنصة',
-                    style: TextStyle(fontSize: 14, color: AppColors.gray300)),
+                const Text(
+                  'مستحقات عليك للمنصة',
+                  style: TextStyle(fontSize: 14, color: AppColors.gray300),
+                ),
                 const SizedBox(height: 4),
-                Text(money(me.dues),
-                    key: const Key('dues-amount'),
-                    style: const TextStyle(
-                        fontSize: 34, fontWeight: FontWeight.w900)),
+                Text(
+                  money(me.dues),
+                  key: const Key('dues-amount'),
+                  style: const TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Text(
-                    'نسبة العمولة الحالية ${formatPercent(state.commissionPercent)}. '
-                    'الشغل الكاش بيسجّل المستحق هنا، والدفع الأونلاين بيخصم المستحقات الأول.',
-                    style: const TextStyle(
-                        fontSize: 13, height: 1.5, color: AppColors.gray300)),
+                  'نسبة العمولة الحالية ${formatPercent(state.commissionPercent)}. '
+                  'الشغل الكاش بيسجّل المستحق هنا، والدفع الأونلاين بيخصم المستحقات الأول.',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: AppColors.gray300,
+                  ),
+                ),
               ],
             ),
           ),
@@ -372,8 +408,9 @@ class MyWorkScreen extends StatelessWidget {
                 const Text('تقييمك'),
                 const Spacer(),
                 RatingSummary(
-                    average: state.craftsmanRating(me.id).average,
-                    count: state.craftsmanRating(me.id).count),
+                  average: state.craftsmanRating(me.id).average,
+                  count: state.craftsmanRating(me.id).count,
+                ),
               ],
             ),
           ),
@@ -404,8 +441,10 @@ class MyWorkScreen extends StatelessWidget {
                     ListTile(
                       title: Text(_ledgerLabel(ledger[i].type)),
                       subtitle: Text(timeAgo(ledger[i].createdAt)),
-                      trailing: Text(money(ledger[i].amount),
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                      trailing: Text(
+                        money(ledger[i].amount),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
                     ),
                   ],
                 ],
@@ -460,10 +499,14 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value,
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-          Text(label,
-              style: const TextStyle(fontSize: 13, color: AppColors.gray700)),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
+          ),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 13, color: AppColors.gray700),
+          ),
         ],
       ),
     );
@@ -488,18 +531,28 @@ class _JobTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(state.specialtyName(r.specialtyId),
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text(
+                    state.specialtyName(r.specialtyId),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text('${state.areaName(r.areaId)} · ${r.userName}',
-                      style: const TextStyle(
-                          fontSize: 13, color: AppColors.gray700)),
+                  Text(
+                    '${state.areaName(r.areaId)} · ${r.userName}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.gray700,
+                    ),
+                  ),
                 ],
               ),
             ),
-            Text(money(offer.price),
-                style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(
+              money(offer.price),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(width: 10),
             OfferStatusBadge(offer.status),
           ],

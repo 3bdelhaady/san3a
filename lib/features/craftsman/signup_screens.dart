@@ -8,8 +8,8 @@ import '../../core/widgets/widgets.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 
-/// Craftsman registration: name, specialties, areas, ID photo and personal
-/// photo. Also used to resubmit after a rejection (the form is prefilled).
+/// Craftsman registration: name, specialties and areas (the phone is the one
+/// he signed in with). Also used to resubmit after a rejection (the form is prefilled).
 class CraftsmanSignupScreen extends StatefulWidget {
   const CraftsmanSignupScreen({super.key});
 
@@ -21,8 +21,6 @@ class _CraftsmanSignupScreenState extends State<CraftsmanSignupScreen> {
   final _name = TextEditingController();
   final _specialties = <String>{};
   final _areas = <String>{};
-  bool _idPhoto = false;
-  bool _personalPhoto = false;
   bool _loaded = false;
   String? _error;
 
@@ -37,8 +35,6 @@ class _CraftsmanSignupScreenState extends State<CraftsmanSignupScreen> {
       _name.text = c.name;
       _specialties.addAll(c.specialtyIds);
       _areas.addAll(c.areaIds);
-      _idPhoto = c.idPhotoUploaded;
-      _personalPhoto = c.personalPhotoUploaded;
     }
   }
 
@@ -53,12 +49,9 @@ class _CraftsmanSignupScreenState extends State<CraftsmanSignupScreen> {
       name: _name.text,
       specialtyIds: _specialties.toList(),
       areaIds: _areas.toList(),
-      idPhoto: _idPhoto,
-      personalPhoto: _personalPhoto,
     );
     if (!ok) {
-      setState(() => _error =
-          'اكتب اسمك، واختار تخصص ومنطقة على الأقل، وارفع صورة البطاقة والصورة الشخصية.');
+      setState(() => _error = 'اكتب اسمك، واختار تخصص ومنطقة على الأقل.');
       return;
     }
     context.go(Routes.craftsmanStatus);
@@ -80,7 +73,8 @@ class _CraftsmanSignupScreenState extends State<CraftsmanSignupScreen> {
         children: [
           const SizedBox(height: 8),
           const InfoNote(
-              'بعد الإرسال، المشرف بيراجع بياناتك. مش هتشوف طلبات غير بعد الموافقة.'),
+            'بعد الإرسال، المشرف بيراجع بياناتك. مش هتشوف طلبات غير بعد الموافقة.',
+          ),
           const SizedBox(height: 18),
           const _Label('الاسم بالكامل'),
           TextField(
@@ -89,7 +83,9 @@ class _CraftsmanSignupScreenState extends State<CraftsmanSignupScreen> {
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(hintText: 'مثال: أحمد علي'),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
+          InfoRow('الموبايل', state.phone ?? ''),
+          const SizedBox(height: 8),
           const _Label('التخصصات'),
           Wrap(
             spacing: 8,
@@ -100,9 +96,11 @@ class _CraftsmanSignupScreenState extends State<CraftsmanSignupScreen> {
                   key: Key('signup-specialty-${s.id}'),
                   label: s.name,
                   selected: _specialties.contains(s.id),
-                  onTap: () => setState(() => _specialties.contains(s.id)
-                      ? _specialties.remove(s.id)
-                      : _specialties.add(s.id)),
+                  onTap: () => setState(
+                    () => _specialties.contains(s.id)
+                        ? _specialties.remove(s.id)
+                        : _specialties.add(s.id),
+                  ),
                 ),
             ],
           ),
@@ -117,38 +115,14 @@ class _CraftsmanSignupScreenState extends State<CraftsmanSignupScreen> {
                   key: Key('signup-area-${a.id}'),
                   label: a.name,
                   selected: _areas.contains(a.id),
-                  onTap: () => setState(() => _areas.contains(a.id)
-                      ? _areas.remove(a.id)
-                      : _areas.add(a.id)),
+                  onTap: () => setState(
+                    () => _areas.contains(a.id)
+                        ? _areas.remove(a.id)
+                        : _areas.add(a.id),
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 18),
-          const _Label('الصور'),
-          Row(
-            children: [
-              Expanded(
-                child: _PhotoSlot(
-                  key: const Key('signup-id-photo'),
-                  label: 'صورة البطاقة',
-                  uploaded: _idPhoto,
-                  onTap: () => setState(() => _idPhoto = !_idPhoto),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _PhotoSlot(
-                  key: const Key('signup-personal-photo'),
-                  label: 'صورة شخصية',
-                  uploaded: _personalPhoto,
-                  onTap: () => setState(() => _personalPhoto = !_personalPhoto),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const InfoNote(
-              'نسخة تجريبية: الضغط بيحط صورة مكانية. الرفع الحقيقي هيتفعّل مع Firebase.'),
           if (_error != null) ...[
             const SizedBox(height: 14),
             Row(
@@ -156,9 +130,11 @@ class _CraftsmanSignupScreenState extends State<CraftsmanSignupScreen> {
                 const Icon(Icons.error_outline, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(_error!,
-                      key: const Key('signup-error'),
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text(
+                    _error!,
+                    key: const Key('signup-error'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),
@@ -181,19 +157,22 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+    ),
+  );
 }
 
 /// Multi-select chip: black when selected, outlined when not.
 class _Pick extends StatelessWidget {
-  const _Pick(
-      {super.key,
-      required this.label,
-      required this.selected,
-      required this.onTap});
+  const _Pick({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -217,10 +196,13 @@ class _Pick extends StatelessWidget {
               const Icon(Icons.check, size: 16, color: AppColors.white),
               const SizedBox(width: 4),
             ],
-            Text(label,
-                style: TextStyle(
-                    fontSize: 14,
-                    color: selected ? AppColors.white : AppColors.black)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                color: selected ? AppColors.white : AppColors.black,
+              ),
+            ),
           ],
         ),
       ),
@@ -228,48 +210,6 @@ class _Pick extends StatelessWidget {
   }
 }
 
-class _PhotoSlot extends StatelessWidget {
-  const _PhotoSlot(
-      {super.key,
-      required this.label,
-      required this.uploaded,
-      required this.onTap});
-  final String label;
-  final bool uploaded;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Container(
-        height: 120,
-        decoration: BoxDecoration(
-          color: uploaded ? AppColors.gray100 : AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-              color: uploaded ? AppColors.gray300 : AppColors.black),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(uploaded ? Icons.check_circle_outline : Icons.add_a_photo_outlined,
-                size: 30),
-            const SizedBox(height: 8),
-            Text(label,
-                style: const TextStyle(fontWeight: FontWeight.w800)),
-            Text(uploaded ? 'تم الرفع، اضغط للحذف' : 'اضغط للرفع',
-                style: const TextStyle(fontSize: 12, color: AppColors.gray700)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Where a craftsman who is not approved lands: waiting, rejected with the
-/// reason, or suspended.
 class CraftsmanStatusScreen extends StatelessWidget {
   const CraftsmanStatusScreen({super.key});
 
@@ -284,8 +224,7 @@ class CraftsmanStatusScreen extends StatelessWidget {
     switch (c.status) {
       case CraftsmanStatus.pending:
         title = 'طلبك قيد المراجعة';
-        body =
-            'المشرف بيراجع بياناتك وصورك. هتقدر تشوف الطلبات وتبعت عروض أول ما يوافق.';
+        body = 'المشرف بيراجع بياناتك وصورك. هتقدر تشوف الطلبات وتبعت عروض أول ما يوافق.';
       case CraftsmanStatus.rejected:
         title = 'تم رفض التسجيل';
         body = 'تقدر تعدّل بياناتك وتبعتها تاني.';
@@ -316,15 +255,22 @@ class CraftsmanStatusScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Center(child: CraftsmanStatusBadge(c.status)),
           const SizedBox(height: 14),
-          Text(title,
-              key: const Key('status-title'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(
+            title,
+            key: const Key('status-title'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 8),
-          Text(body,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 15, height: 1.6, color: AppColors.gray700)),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.6,
+              color: AppColors.gray700,
+            ),
+          ),
           if (c.status == CraftsmanStatus.rejected) ...[
             const SizedBox(height: 18),
             AppCard(
@@ -332,11 +278,15 @@ class CraftsmanStatusScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('سبب الرفض',
-                      style: TextStyle(fontSize: 13, color: AppColors.gray700)),
+                  const Text(
+                    'سبب الرفض',
+                    style: TextStyle(fontSize: 13, color: AppColors.gray700),
+                  ),
                   const SizedBox(height: 4),
-                  Text(c.rejectionReason ?? '-',
-                      style: const TextStyle(fontSize: 16, height: 1.5)),
+                  Text(
+                    c.rejectionReason ?? '-',
+                    style: const TextStyle(fontSize: 16, height: 1.5),
+                  ),
                 ],
               ),
             ),
