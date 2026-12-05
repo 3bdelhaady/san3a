@@ -193,20 +193,32 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 44, color: AppColors.gray500),
-            const SizedBox(height: 12),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.gray700, fontSize: 16),
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: box.maxHeight.isFinite ? box.maxHeight : 0,
+          ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 44, color: AppColors.gray500),
+                  const SizedBox(height: 12),
+                  Text(
+                    text,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.gray700,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -418,9 +430,13 @@ class RatingSummary extends StatelessWidget {
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
         ),
         const SizedBox(width: 4),
-        Text(
-          '($count تقييم)',
-          style: const TextStyle(fontSize: 13, color: AppColors.gray700),
+        Flexible(
+          child: Text(
+            '($count تقييم)',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, color: AppColors.gray700),
+          ),
         ),
       ],
     );

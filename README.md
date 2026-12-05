@@ -42,6 +42,8 @@ First run, in this order:
 2. `flutter run`, tap "no account? sign up", and register with an email, a password and your phone number (typed, not verified). "Forgot password" sends a reset email. The first launch on a new project fills the specialties, areas and a 0% commission by itself, for any role.
 3. To open the admin area, sign up once, then in Firestore set `role` to `admin` on your `users` document and sign out and in. Without this you only see the customer and craftsman sides.
 
+Build an APK: see [docs/build-apk.md](docs/build-apk.md).
+
 Offline demo, no Firebase needed:
 
 ```bash

@@ -216,6 +216,8 @@ class _LoginScreenState extends State<LoginScreen> {
           _register
               ? 'حساب جديد: ${roleTitle(widget.role)}'
               : 'دخول ${roleTitle(widget.role)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
       body: SafeArea(

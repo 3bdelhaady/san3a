@@ -77,27 +77,33 @@ class UserRequestsScreen extends StatelessWidget {
                         children: [
                           const Icon(Icons.place_outlined, size: 18),
                           const SizedBox(width: 4),
-                          Text(
-                            state.areaName(r.areaId),
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                          const Spacer(),
-                          if (r.status == RequestStatus.open)
-                            Text(
-                              '$offers عروض',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            )
-                          else
-                            Text(
-                              timeAgo(r.createdAt),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.gray500,
-                              ),
+                          Expanded(
+                            child: Text(
+                              state.areaName(r.areaId),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 14),
                             ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              r.status == RequestStatus.open
+                                  ? '$offers عروض'
+                                  : timeAgo(r.createdAt),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: r.status == RequestStatus.open
+                                  ? const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                    )
+                                  : const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.gray500,
+                                    ),
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -153,6 +159,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             const SizedBox(height: 12),
             const _FieldLabel('التخصص المطلوب'),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               key: const Key('specialty-field'),
               initialValue: _specialtyId,
               hint: const Text('اختار التخصص'),
@@ -166,6 +173,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             const SizedBox(height: 18),
             const _FieldLabel('المنطقة'),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               key: const Key('area-field'),
               initialValue: _areaId,
               hint: const Text('اختار المنطقة'),

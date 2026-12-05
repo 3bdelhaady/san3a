@@ -64,9 +64,17 @@ class _CraftsmanSignupScreenState extends State<CraftsmanSignupScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(resubmit ? 'تعديل وإعادة الإرسال' : 'تسجيل صنايعي جديد'),
+        title: Text(
+          resubmit ? 'تعديل وإعادة الإرسال' : 'تسجيل صنايعي جديد',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
-          TextButton(onPressed: state.signOut, child: const Text(S.logout)),
+          IconButton(
+            tooltip: S.logout,
+            icon: const Icon(Icons.logout),
+            onPressed: state.signOut,
+          ),
         ],
       ),
       body: PageBody(
@@ -196,11 +204,13 @@ class _Pick extends StatelessWidget {
               const Icon(Icons.check, size: 16, color: AppColors.white),
               const SizedBox(width: 4),
             ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                color: selected ? AppColors.white : AppColors.black,
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: selected ? AppColors.white : AppColors.black,
+                ),
               ),
             ),
           ],

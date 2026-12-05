@@ -32,28 +32,58 @@ class ChatsListScreen extends StatelessWidget {
                 final title = state.role == Role.craftsman
                     ? req.userName
                     : state.craftsman(o.craftsmanId).name;
-                return ListTile(
+                // A plain row instead of ListTile: it keeps working when the
+                // text is large and the name is long.
+                return InkWell(
                   key: Key('thread-${o.id}'),
                   onTap: () => context.push(Routes.chat(o.id)),
-                  leading: const CircleAvatar(
-                    backgroundColor: AppColors.black,
-                    foregroundColor: AppColors.white,
-                    child: Icon(Icons.person_outline),
-                  ),
-                  title: Text(
-                    title,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  subtitle: Text(
-                    '${state.specialtyName(req.specialtyId)} · ${last.text}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Text(
-                    timeAgo(last.sentAt),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.gray500,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        const CircleAvatar(
+                          backgroundColor: AppColors.black,
+                          foregroundColor: AppColors.white,
+                          child: Icon(Icons.person_outline),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${state.specialtyName(req.specialtyId)} · ${last.text}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.gray700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                timeAgo(last.sentAt),
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.gray500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -106,10 +136,14 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             Text(
               title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             Text(
               '${state.specialtyName(req.specialtyId)} · ${money(offer.price)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,

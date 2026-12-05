@@ -87,21 +87,24 @@ class _RatingScreenState extends State<RatingScreen> {
               AppCard(child: Text(existing.comment)),
             ],
           ] else ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 1; i <= 5; i++)
-                  IconButton(
-                    key: Key('star-$i'),
-                    iconSize: 44,
-                    tooltip: '$i',
-                    onPressed: () => setState(() {
-                      _stars = i;
-                      _error = null;
-                    }),
-                    icon: Icon(i <= _stars ? Icons.star : Icons.star_border),
-                  ),
-              ],
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    IconButton(
+                      key: Key('star-$i'),
+                      iconSize: 44,
+                      tooltip: '$i',
+                      onPressed: () => setState(() {
+                        _stars = i;
+                        _error = null;
+                      }),
+                      icon: Icon(i <= _stars ? Icons.star : Icons.star_border),
+                    ),
+                ],
+              ),
             ),
             if (_error != null)
               Padding(
