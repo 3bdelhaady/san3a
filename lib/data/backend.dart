@@ -75,11 +75,15 @@ abstract class Backend {
   Stream<String?> get authUid;
   String? get currentUid;
 
-  /// Phone of the signed-in account in international form (+20...).
-  String? get currentPhone;
+  /// Creates an account with an email and a password and signs in.
+  Future<void> signUp(String email, String password);
 
-  Future<void> sendCode(String phoneE164);
-  Future<void> confirmCode(String code);
+  /// Signs in to an existing account.
+  Future<void> signIn(String email, String password);
+
+  /// Sends the password reset email.
+  Future<void> sendPasswordReset(String email);
+
   Future<void> signOut();
 
   /// New unique document id.
@@ -103,11 +107,11 @@ class LocalBackend implements Backend {
   @override
   String? get currentUid => null;
   @override
-  String? get currentPhone => null;
+  Future<void> signUp(String email, String password) async {}
   @override
-  Future<void> sendCode(String phoneE164) async {}
+  Future<void> signIn(String email, String password) async {}
   @override
-  Future<void> confirmCode(String code) async {}
+  Future<void> sendPasswordReset(String email) async {}
   @override
   Future<void> signOut() async {}
   @override
@@ -122,23 +126,26 @@ class LocalBackend implements Backend {
 }
 
 /// Test double with the behaviour of the cloud: documents, equality queries,
-/// live updates, phone codes (always [validCode]). Several
+/// live updates and email accounts. Several
 /// [InMemoryBackend.session]s share one database like several phones do.
 class InMemoryBackend implements Backend {
   InMemoryBackend() : _db = _Db();
   InMemoryBackend._shared(this._db);
 
-  static const validCode = '123456';
-
   final _Db _db;
   final _uid = StreamController<String?>.broadcast();
   String? _current;
-  String? _phone;
-  String? _pendingPhone;
+
+  /// Emails that were sent a password reset (test hook).
+  final resetsSent = <String>[];
 
   /// Test hooks: make a step fail with this error.
-  BackendException? failSendCode;
+  BackendException? failSignUp;
+  BackendException? failSignIn;
   BackendException? failGetDoc;
+
+  /// Test hook: the account id of an email that signed up.
+  String? uidOf(String email) => _db.uids[email.trim().toLowerCase()];
 
   /// Another device on the same database.
   InMemoryBackend session() => InMemoryBackend._shared(_db);
@@ -162,30 +169,48 @@ class InMemoryBackend implements Backend {
 
   @override
   String? get currentUid => _current;
-  @override
-  String? get currentPhone => _phone;
-
-  @override
-  Future<void> sendCode(String phoneE164) async {
-    final f = failSendCode;
-    if (f != null) throw f;
-    _pendingPhone = phoneE164;
-  }
-
-  @override
-  Future<void> confirmCode(String code) async {
-    if (code != validCode) {
-      throw BackendException('الكود غلط، جرّب تاني');
-    }
-    _phone = _pendingPhone;
-    _current = 'uid-${_phone!.replaceAll('+', '')}';
+  void _enter(String email) {
+    _current = _db.uids[email.trim().toLowerCase()];
     _uid.add(_current);
   }
 
   @override
+  Future<void> signUp(String email, String password) async {
+    final f = failSignUp;
+    if (f != null) throw f;
+    final key = email.trim().toLowerCase();
+    if (_db.uids.containsKey(key)) {
+      throw BackendException(
+        'الإيميل ده متسجّل قبل كده.',
+        code: 'auth/email-already-in-use',
+      );
+    }
+    _db.uids[key] = 'uid-${_db.uids.length + 1}';
+    _db.passwords[key] = password;
+    _enter(key);
+  }
+
+  @override
+  Future<void> signIn(String email, String password) async {
+    final f = failSignIn;
+    if (f != null) throw f;
+    final key = email.trim().toLowerCase();
+    if (_db.passwords[key] != password) {
+      throw BackendException(
+        'الإيميل أو الباسورد غلط.',
+        code: 'auth/invalid-credential',
+      );
+    }
+    _enter(key);
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async =>
+      resetsSent.add(email.trim().toLowerCase());
+
+  @override
   Future<void> signOut() async {
     _current = null;
-    _phone = null;
     _uid.add(null);
   }
 
@@ -267,5 +292,7 @@ class InMemoryBackend implements Backend {
 class _Db {
   final docs = <String, Map<String, dynamic>>{};
   final changed = StreamController<void>.broadcast();
+  final uids = <String, String>{}; // email -> uid
+  final passwords = <String, String>{};
   int seq = 1;
 }

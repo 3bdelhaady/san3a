@@ -17,10 +17,10 @@ lib/
     mock_data.dart          seed data
     app_state.dart          working copy of the data, session, all actions + AppScope
     backend.dart            Backend interface, LocalBackend (demo), InMemoryBackend (tests)
-    firebase_backend.dart   Firebase Auth (phone) and Firestore implementation
+    firebase_backend.dart   Firebase Auth (email and password) and Firestore implementation
     serialization.dart      model <-> Firestore map conversion
   features/
-    auth/                   welcome, phone entry, OTP, profile
+    auth/                   welcome, sign in and sign up, profile
     user/                   requests list, new request, request details and offers
     craftsman/              incoming requests, offer form, my work and dues
     admin/                  dashboard, craftsmen, requests, complaints, settings, catalogs
@@ -49,7 +49,7 @@ Full-screen routes above the tabs: new request, chat. The router `redirect` send
 
 `AppState` talks to the cloud only through one small interface:
 
-- `Backend` (`lib/data/backend.dart`): phone sign-in, id generation, `getDoc`, `watch` (live queries) and `commit` (atomic batches). `FirebaseBackend` is the real one. `InMemoryBackend` behaves like it for tests. `LocalBackend` is the offline demo.
+- `Backend` (`lib/data/backend.dart`): email and password sign-in, password reset, id generation, `getDoc`, `watch` (live queries) and `commit` (atomic batches). `FirebaseBackend` is the real one. `InMemoryBackend` behaves like it for tests. `LocalBackend` is the offline demo.
 
 Flow in cloud mode:
 

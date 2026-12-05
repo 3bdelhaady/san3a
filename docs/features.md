@@ -5,8 +5,8 @@ Legend: **Done** = works. Everything is stored in Firebase; the offline demo bui
 ## All roles
 
 - Welcome screen: choose customer or craftsman. Admins sign in the same way and are sent to the admin area by their record. Done
-- Phone number entry with Egyptian number validation. Done
-- OTP screen (6 digits): the SMS code is checked by Firebase Auth. Done (the demo build accepts any 6 digits).
+- Sign in and sign up with email and password, with a forgot-password email. The phone number (Egyptian validation) is typed at sign-up and not verified. Done
+- The demo build only asks for a demo phone. Done
 - Sign out. Done
 
 ## User

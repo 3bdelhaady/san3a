@@ -13,12 +13,17 @@ void main() {
     db = InMemoryBackend();
   });
 
+  // Accounts are email + password; the phone is a typed profile field.
   Future<AppState> phoneApp(String phone, Role pick) async {
     final s = AppState(backend: db.session());
     await pumpEventQueue();
-    expect(await s.sendCode(pick, phone), isNull);
     expect(
-      await s.verifyCode(InMemoryBackend.validCode, role: pick, phone: phone),
+      await s.signUp(
+        pick,
+        email: '$phone@test.com',
+        password: 'secret1',
+        phone: phone,
+      ),
       isNull,
     );
     await pumpEventQueue();
@@ -26,12 +31,22 @@ void main() {
   }
 
   Future<AppState> adminApp() async {
-    db.seed('users/uid-201000000009', {
-      'role': 'admin',
-      'phone': '01000000009',
-    });
-    final a = await phoneApp('01000000009', Role.user);
-    return a;
+    final s = AppState(backend: db.session());
+    await pumpEventQueue();
+    await s.signUp(
+      Role.user,
+      email: 'admin@test.com',
+      password: 'secret1',
+      phone: '01000000009',
+    );
+    await pumpEventQueue();
+    // What the console does: set the role of the record.
+    db.seed('users/${db.uidOf('admin@test.com')}', {'role': 'admin'});
+    await s.signOut();
+    await pumpEventQueue();
+    expect(await s.logIn('admin@test.com', 'secret1'), isNull);
+    await pumpEventQueue();
+    return s;
   }
 
   Future<AppState> approvedCraftsman(
@@ -89,14 +104,10 @@ void main() {
   });
 
   group('sign-in and roles', () {
-    test('a wrong code is refused with a message', () async {
+    test('a wrong password is refused with a message', () async {
+      await phoneApp('01012345678', Role.user);
       final s = AppState(backend: db.session());
-      await s.sendCode(Role.user, '01012345678');
-      final problem = await s.verifyCode(
-        '000000',
-        role: Role.user,
-        phone: '01012345678',
-      );
+      final problem = await s.logIn('01012345678@test.com', 'nope');
       expect(problem, isNotNull);
       expect(s.role, isNull);
     });
@@ -121,12 +132,7 @@ void main() {
         await pumpEventQueue();
         expect(c.role, isNull);
         // Signs in through the customer button: still a craftsman.
-        expect(await c.sendCode(Role.user, '01112345678'), isNull);
-        await c.verifyCode(
-          InMemoryBackend.validCode,
-          role: Role.user,
-          phone: '01112345678',
-        );
+        expect(await c.logIn('01112345678@test.com', 'secret1'), isNull);
         await pumpEventQueue();
         expect(c.role, Role.craftsman);
       },
@@ -290,44 +296,64 @@ void main() {
   });
 
   group('sign-in failures are told apart', () {
-    test('SMS not sent shows the code', () async {
-      db.failSendCode = BackendException(
-        'تعذّر إرسال كود الرسالة.',
+    test('account not created shows the code', () async {
+      db.failSignUp = BackendException(
+        'تعذّر إنشاء الحساب.',
         code: 'auth/operation-not-allowed',
       );
       final s = AppState(backend: db);
       await pumpEventQueue();
-      final m = await s.sendCode(Role.user, '01000000001');
-      expect(m, contains('تعذّر إرسال'));
+      final m = await s.signUp(
+        Role.user,
+        email: 'a@b.com',
+        password: 'secret1',
+        phone: '01000000001',
+      );
+      expect(m, contains('تعذّر إنشاء'));
       expect(m, contains('auth/operation-not-allowed'));
     });
 
-    test('rejected code shows the code', () async {
+    test('refused password shows the code', () async {
       final s = AppState(backend: db);
       await pumpEventQueue();
-      await s.sendCode(Role.user, '01000000001');
-      final m = await s.verifyCode(
-        '000000',
-        role: Role.user,
-        phone: '01000000001',
-      );
-      expect(m, contains('الكود'));
+      final m = await s.logIn('nobody@b.com', 'secret1');
+      expect(m, contains('الباسورد'));
+      expect(m, contains('auth/invalid-credential'));
     });
 
     test('user record failure is its own message', () async {
       final s = AppState(backend: db);
       await pumpEventQueue();
-      await s.sendCode(Role.user, '01000000001');
       db.failGetDoc = BackendException('', code: 'firestore/permission-denied');
-      await s.verifyCode(
-        InMemoryBackend.validCode,
-        role: Role.user,
+      await s.signUp(
+        Role.user,
+        email: 'a@b.com',
+        password: 'secret1',
         phone: '01000000001',
       );
       await pumpEventQueue();
       expect(s.notice, contains('تعذّر فتح حسابك'));
       expect(s.notice, contains('firestore/permission-denied'));
       expect(db.currentUid, isNull);
+    });
+
+    test('password reset sends the email', () async {
+      final s = AppState(backend: db);
+      expect(await s.resetPassword(' A@B.com '), isNull);
+      expect(db.resetsSent, ['a@b.com']);
+    });
+
+    test('the typed phone is kept on the user and craftsman records', () async {
+      final c = await phoneApp('01112345678', Role.craftsman);
+      expect(db.docs['users/${c.uid}']!['phone'], '01112345678');
+      c.submitRegistration(
+        name: 'Ahmed Ali',
+        specialtyIds: [c.specialties.first.id],
+        areaIds: [c.areas.first.id],
+      );
+      await pumpEventQueue();
+      expect(db.docs['craftsmen/${c.uid}']!['phone'], '01112345678');
+      expect(db.docs['craftsmen/${c.uid}']!['status'], 'pending');
     });
   });
 }

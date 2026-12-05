@@ -12,10 +12,7 @@ Future<void> signIn(
   await t.tap(find.byKey(Key(enterKey)));
   await t.pumpAndSettle();
   await t.enterText(find.byKey(const Key('phone-field')), phone);
-  await t.tap(find.byKey(const Key('send-code')));
-  await t.pumpAndSettle();
-  await t.enterText(find.byKey(const Key('otp-field')), '123456');
-  await t.tap(find.byKey(const Key('verify-code')));
+  await t.tap(find.byKey(const Key('submit-auth')));
   await t.pumpAndSettle();
 }
 
@@ -48,10 +45,10 @@ void main() {
     await t.tap(find.byKey(const Key('enter-user')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('phone-field')), '123');
-    await t.tap(find.byKey(const Key('send-code')));
+    await t.tap(find.byKey(const Key('submit-auth')));
     await t.pumpAndSettle();
     expect(find.textContaining('رقم موبايل مصري صحيح'), findsOneWidget);
-    expect(find.byKey(const Key('otp-field')), findsNothing);
+    expect(find.byKey(const Key('submit-auth')), findsOneWidget);
   });
 
   testWidgets('user: sign in, pick an offer, payment online is disabled', (

@@ -33,10 +33,7 @@ Future<void> login(
   await t.tap(find.byKey(Key(key)));
   await t.pumpAndSettle();
   await t.enterText(find.byKey(const Key('phone-field')), phone);
-  await t.tap(find.byKey(const Key('send-code')));
-  await t.pumpAndSettle();
-  await t.enterText(find.byKey(const Key('otp-field')), '123456');
-  await t.tap(find.byKey(const Key('verify-code')));
+  await t.tap(find.byKey(const Key('submit-auth')));
   await t.pumpAndSettle();
 }
 
@@ -69,17 +66,13 @@ void main() {
     await shot(t, '01-welcome');
     await t.tap(find.byKey(const Key('enter-user')));
     await t.pumpAndSettle();
-    await shot(t, '02-phone');
+    await shot(t, '02-login');
     await t.tap(find.byType(BackButton).first);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('enter-user')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('phone-field')), '01012345678');
-    await t.tap(find.byKey(const Key('send-code')));
-    await t.pumpAndSettle();
-    await shot(t, '03-otp');
-    await t.enterText(find.byKey(const Key('otp-field')), '123456');
-    await t.tap(find.byKey(const Key('verify-code')));
+    await t.tap(find.byKey(const Key('submit-auth')));
     await shot(t, '04-user-requests');
     await t.tap(find.byKey(const Key('request-card-r1')));
     await shot(t, '05-user-offers');

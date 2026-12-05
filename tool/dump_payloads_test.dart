@@ -21,10 +21,10 @@ void main() {
       final s = AppState(backend: b);
       await pumpEventQueue();
       final phone = entry.key == 'user' ? '01000000001' : '01000000002';
-      await s.sendCode(entry.value, phone);
-      await s.verifyCode(
-        InMemoryBackend.validCode,
-        role: entry.value,
+      await s.signUp(
+        entry.value,
+        email: '$phone@test.com',
+        password: 'secret1',
         phone: phone,
       );
       await pumpEventQueue();

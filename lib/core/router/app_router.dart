@@ -17,8 +17,7 @@ class Routes {
   Routes._();
 
   static const welcome = '/';
-  static String phone(Role r) => '/auth/phone/${r.name}';
-  static String otp(Role r, String phone) => '/auth/otp/${r.name}/$phone';
+  static String login(Role r) => '/auth/login/${r.name}';
 
   static const userHome = '/user/requests';
   static const userNewRequest = '/user/new';
@@ -114,13 +113,8 @@ GoRouter buildRouter(AppState state) {
     routes: [
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
       GoRoute(
-        path: '/auth/phone/:role',
-        builder: (_, s) => PhoneScreen(role: _role(s)),
-      ),
-      GoRoute(
-        path: '/auth/otp/:role/:phone',
-        builder: (_, s) =>
-            OtpScreen(role: _role(s), phone: s.pathParameters['phone']!),
+        path: '/auth/login/:role',
+        builder: (_, s) => LoginScreen(role: _role(s)),
       ),
       GoRoute(
         path: '/rate/:requestId',

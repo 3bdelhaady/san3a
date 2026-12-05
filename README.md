@@ -4,7 +4,7 @@ Flutter app (Android and iOS) that connects Qena University students with crafts
 
 The app's display name in the UI is the Arabic word for "craft". The package and repo name is `san3a`.
 
-> **Status: Firebase is wired for Android.** Phone sign-in and Firestore are in the app (version 1 has no photos, so Storage is not used), with security rules in the repo. Deploy the rules and add the SHA-1 as described in [docs/firebase-setup.md](docs/firebase-setup.md). iOS needs its own Firebase app file later. See [docs/decisions.md](docs/decisions.md) for what is decided and what is open.
+> **Status: Firebase is wired for Android.** Email and password sign-in and Firestore are in the app (version 1 has no photos, so Storage is not used), with security rules in the repo. Turn on Email/Password and deploy the rules as described in [docs/firebase-setup.md](docs/firebase-setup.md). iOS needs its own Firebase app file later. See [docs/decisions.md](docs/decisions.md) for what is decided and what is open.
 
 ## Account types
 
@@ -34,13 +34,13 @@ flutter pub get
 flutter run                  # Android device or emulator
 ```
 
-The repo contains `android/app/google-services.json`, so no other file is needed. The app uses the real Firebase project (phone sign-in and Firestore). Two things must be true on the Firebase side, see [docs/firebase-setup.md](docs/firebase-setup.md): the rules in `firestore.rules` are deployed, and the SHA-1 of the machine's debug key is added to the Android app (phone sign-in on Android does not work without it).
+The repo contains `android/app/google-services.json`, so no other file is needed. The app uses the real Firebase project (email and password sign-in, and Firestore). Two things must be true on the Firebase side, see [docs/firebase-setup.md](docs/firebase-setup.md): the Email/Password provider is on, and the rules in `firestore.rules` are deployed. No SHA-1 and no billing account are needed.
 
 First run, in this order:
 
-1. Deploy `firestore.rules` and add your debug SHA-1 in the Firebase console (details in the setup doc). Phone sign-in and the Firestore database are already enabled.
-2. `flutter run` and sign in with a phone number and the SMS code. The first launch on a new project fills the specialties, areas and a 0% commission by itself, for any role.
-3. To open the admin area, set `role` to `admin` on your user document in Firestore, then sign out and in. Without this you only see the customer and craftsman sides.
+1. In the Firebase console turn on Authentication > Sign-in method > Email/Password, and deploy `firestore.rules` (details in the setup doc).
+2. `flutter run`, tap "no account? sign up", and register with an email, a password and your phone number (typed, not verified). "Forgot password" sends a reset email. The first launch on a new project fills the specialties, areas and a 0% commission by itself, for any role.
+3. To open the admin area, sign up once, then in Firestore set `role` to `admin` on your `users` document and sign out and in. Without this you only see the customer and craftsman sides.
 
 Offline demo, no Firebase needed:
 
@@ -50,7 +50,7 @@ flutter run --dart-define=SAN3A_DEMO=true
 
 ### Offline demo
 
-The demo build (`SAN3A_DEMO=true`) uses mock data, accepts any 6-digit code and stores nothing. In the demo the account type is the button pressed on the first screen, and the phone picks the craftsman state. There is no admin button on the first screen: in the demo, sign in as admin only in tests (`AppState.signIn`).
+The demo build (`SAN3A_DEMO=true`) uses mock data, only asks for a demo phone and stores nothing. In the demo the account type is the button pressed on the first screen, and the phone picks the craftsman state. There is no admin button on the first screen: in the demo, sign in as admin only in tests (`AppState.signIn`).
 
 | Role | Phone | Result |
 | --- | --- | --- |

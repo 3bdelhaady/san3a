@@ -64,13 +64,13 @@ class WelcomeScreen extends StatelessWidget {
               const Spacer(flex: 3),
               FilledButton(
                 key: const Key('enter-user'),
-                onPressed: () => context.go(Routes.phone(Role.user)),
+                onPressed: () => context.go(Routes.login(Role.user)),
                 child: const Text('أنا عميل وعايز صنايعي'),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
                 key: const Key('enter-craftsman'),
-                onPressed: () => context.go(Routes.phone(Role.craftsman)),
+                onPressed: () => context.go(Routes.login(Role.craftsman)),
                 child: const Text('أنا صنايعي'),
               ),
             ],
@@ -84,151 +84,73 @@ class WelcomeScreen extends StatelessWidget {
 /// Egyptian mobile numbers: 01 + (0, 1, 2 or 5) + 8 digits.
 bool isValidEgyptPhone(String v) => RegExp(r'^01[0125]\d{8}$').hasMatch(v);
 
-class PhoneScreen extends StatefulWidget {
-  const PhoneScreen({super.key, required this.role});
+/// Sign in or create an account. The cloud build uses email and password
+/// (the phone number is typed by the person when registering, and is not
+/// verified). The demo build only asks for a demo phone.
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key, required this.role});
   final Role role;
 
   @override
-  State<PhoneScreen> createState() => _PhoneScreenState();
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _PhoneScreenState extends State<PhoneScreen> {
-  final _controller = TextEditingController();
+class _LoginScreenState extends State<LoginScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _phone = TextEditingController();
   String? _error;
   bool _busy = false;
+  bool _register = false;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _email.dispose();
+    _password.dispose();
+    _phone.dispose();
     super.dispose();
   }
+
+  bool _validEmail(String v) => RegExp(r'^\S+@\S+\.\S+$').hasMatch(v);
 
   Future<void> _submit() async {
     if (_busy) return;
-    final v = _controller.text.trim();
-    if (!isValidEgyptPhone(v)) {
+    final state = AppScope.of(context);
+    final phone = _phone.text.trim();
+    final email = _email.text.trim();
+    final password = _password.text;
+    if (!state.cloud) {
+      if (!isValidEgyptPhone(phone)) {
+        setState(() => _error = 'اكتب رقم موبايل مصري صحيح، مثل 01012345678');
+        return;
+      }
+      state.signIn(widget.role, phone);
+      return;
+    }
+    if (!_validEmail(email)) {
+      setState(() => _error = 'اكتب الإيميل صح.');
+      return;
+    }
+    if (password.length < 6) {
+      setState(() => _error = 'الباسورد لازم يكون 6 حروف أو أرقام على الأقل.');
+      return;
+    }
+    if (_register && !isValidEgyptPhone(phone)) {
       setState(() => _error = 'اكتب رقم موبايل مصري صحيح، مثل 01012345678');
       return;
     }
-    setState(() => _busy = true);
-    final problem = await AppScope.of(context).sendCode(widget.role, v);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (problem != null) {
-      setState(() => _error = problem);
-      return;
-    }
-    context.go(Routes.otp(widget.role, v));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go(Routes.welcome)),
-        title: Text('دخول ${roleTitle(widget.role)}'),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 12),
-              const Text(
-                'رقم الموبايل',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'هنبعتلك كود تأكيد على الرقم ده.',
-                style: TextStyle(fontSize: 16, color: AppColors.gray700),
-              ),
-              const SizedBox(height: 24),
-              Directionality(
-                // Digits are always typed left to right.
-                textDirection: TextDirection.ltr,
-                child: TextField(
-                  key: const Key('phone-field'),
-                  controller: _controller,
-                  keyboardType: TextInputType.phone,
-                  autofocus: true,
-                  maxLength: 11,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  style: const TextStyle(
-                    fontSize: 22,
-                    letterSpacing: 1.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  onChanged: (_) {
-                    if (_error != null) setState(() => _error = null);
-                  },
-                  onSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    hintText: '01012345678',
-                    counterText: '',
-                    errorText: _error,
-                    prefixIcon: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 14),
-                      child: Center(
-                        widthFactor: 1,
-                        child: Text(
-                          '+20',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              FilledButton(
-                key: const Key('send-code'),
-                onPressed: _busy ? null : _submit,
-                child: const Text('إرسال الكود'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Code entry screen. With the cloud backend the code comes by SMS; the demo
-/// build accepts any six digits.
-class OtpScreen extends StatefulWidget {
-  const OtpScreen({super.key, required this.role, required this.phone});
-  final Role role;
-  final String phone;
-
-  @override
-  State<OtpScreen> createState() => _OtpScreenState();
-}
-
-class _OtpScreenState extends State<OtpScreen> {
-  final _controller = TextEditingController();
-  String? _error;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _verify() async {
-    if (_busy) return;
-    if (_controller.text.length != 6) {
-      setState(() => _error = 'اكتب الكود المكوّن من 6 أرقام');
-      return;
-    }
-    setState(() => _busy = true);
-    final problem = await AppScope.of(context)
-        .verifyCode(_controller.text, role: widget.role, phone: widget.phone);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final problem = _register
+        ? await state.signUp(
+            widget.role,
+            email: email,
+            password: password,
+            phone: phone,
+          )
+        : await state.logIn(email, password);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -237,82 +159,140 @@ class _OtpScreenState extends State<OtpScreen> {
     // On success the router redirect moves the person to the home of the role.
   }
 
+  Future<void> _forgot() async {
+    final state = AppScope.of(context);
+    final email = _email.text.trim();
+    if (!_validEmail(email)) {
+      setState(() => _error = 'اكتب إيميلك فوق الأول.');
+      return;
+    }
+    final problem = await state.resetPassword(email);
+    if (!mounted) return;
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    showToast(context, 'بعتنالك رسالة على الإيميل لتغيير الباسورد');
+  }
+
+  Widget _phoneField() => Directionality(
+    // Digits are always typed left to right.
+    textDirection: TextDirection.ltr,
+    child: TextField(
+      key: const Key('phone-field'),
+      controller: _phone,
+      keyboardType: TextInputType.phone,
+      maxLength: 11,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+      onChanged: (_) {
+        if (_error != null) setState(() => _error = null);
+      },
+      decoration: const InputDecoration(
+        labelText: 'رقم الموبايل',
+        hintText: '01012345678',
+        counterText: '',
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final cloud = AppScope.of(context).cloud;
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.go(Routes.phone(widget.role)),
+        leading: BackButton(onPressed: () => context.go(Routes.welcome)),
+        title: Text(
+          _register
+              ? 'حساب جديد: ${roleTitle(widget.role)}'
+              : 'دخول ${roleTitle(widget.role)}',
         ),
-        title: const Text('كود التأكيد'),
       ),
       body: SafeArea(
-        child: Padding(
+        child: ListView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 12),
-              const Text(
-                'اكتب الكود',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'بعتنا كود على ${widget.phone}',
-                style: const TextStyle(fontSize: 16, color: AppColors.gray700),
-              ),
-              const SizedBox(height: 24),
+          children: [
+            const SizedBox(height: 12),
+            if (cloud) ...[
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: TextField(
-                  key: const Key('otp-field'),
-                  controller: _controller,
-                  keyboardType: TextInputType.number,
+                  key: const Key('email-field'),
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
                   autofocus: true,
-                  maxLength: 6,
-                  textAlign: TextAlign.center,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  style: const TextStyle(
-                    fontSize: 30,
-                    letterSpacing: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  autocorrect: false,
                   onChanged: (_) {
                     if (_error != null) setState(() => _error = null);
                   },
-                  onSubmitted: (_) => _verify(),
-                  decoration: InputDecoration(
-                    hintText: '------',
-                    counterText: '',
-                    errorText: _error,
-                  ),
+                  decoration: const InputDecoration(labelText: 'الإيميل'),
                 ),
               ),
-              const SizedBox(height: 8),
-              FilledButton(
-                key: const Key('verify-code'),
-                onPressed: _busy ? null : _verify,
-                child: const Text('تأكيد ودخول'),
+              const SizedBox(height: 12),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: TextField(
+                  key: const Key('password-field'),
+                  controller: _password,
+                  obscureText: true,
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
+                  onSubmitted: (_) => _submit(),
+                  decoration: const InputDecoration(labelText: 'الباسورد'),
+                ),
               ),
+              if (_register) ...[
+                const SizedBox(height: 12),
+                _phoneField(),
+                const Text(
+                  'الرقم ده بيوصل بيه العميل للصنايعي. مش بنبعتله كود.',
+                  style: TextStyle(fontSize: 14, color: AppColors.gray700),
+                ),
+              ],
+            ] else ...[
+              _phoneField(),
+              const SizedBox(height: 4),
+              const InfoNote('نسخة تجريبية: اكتب رقم موبايل تجريبي بس.'),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                key: const Key('auth-error'),
+                style: const TextStyle(color: AppColors.black, fontSize: 15),
+              ),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(
+              key: const Key('submit-auth'),
+              onPressed: _busy ? null : _submit,
+              child: Text(
+                !cloud
+                    ? 'دخول'
+                    : _register
+                    ? 'إنشاء الحساب'
+                    : 'دخول',
+              ),
+            ),
+            if (cloud) ...[
               const SizedBox(height: 8),
               TextButton(
-                onPressed: () async {
-                  final state = AppScope.of(context);
-                  final problem = await state.sendCode(
-                    widget.role,
-                    widget.phone,
-                  );
-                  if (!context.mounted) return;
-                  showToast(context, problem ?? 'تم إعادة إرسال الكود');
-                },
-                child: const Text('إعادة إرسال الكود'),
+                key: const Key('toggle-mode'),
+                onPressed: () => setState(() {
+                  _register = !_register;
+                  _error = null;
+                }),
+                child: Text(_register ? 'عندي حساب. دخول' : 'مفيش حساب؟ سجّل'),
               ),
-              const Spacer(),
-              if (!AppScope.of(context).cloud)
-                const InfoNote('نسخة تجريبية: أي كود من 6 أرقام بيدخّلك.'),
+              if (!_register)
+                TextButton(
+                  key: const Key('forgot-password'),
+                  onPressed: _forgot,
+                  child: const Text('نسيت الباسورد'),
+                ),
             ],
-          ),
+          ],
         ),
       ),
     );

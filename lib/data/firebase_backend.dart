@@ -5,7 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'backend.dart';
 
-/// Firebase Auth (phone OTP) and Cloud Firestore.
+/// Firebase Auth (email and password) and Cloud Firestore.
 class FirebaseBackend implements Backend {
   FirebaseBackend({FirebaseAuth? auth, FirebaseFirestore? db})
     : _auth = auth ?? FirebaseAuth.instance,
@@ -13,8 +13,6 @@ class FirebaseBackend implements Backend {
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
-  String? _verificationId;
-  int? _resendToken;
 
   @override
   bool get persistent => true;
@@ -25,84 +23,65 @@ class FirebaseBackend implements Backend {
   @override
   String? get currentUid => _auth.currentUser?.uid;
 
-  @override
-  String? get currentPhone => _auth.currentUser?.phoneNumber;
-
-  String _message(
-    FirebaseAuthException e, {
-    String fallback = 'تعذّر تأكيد الكود. جرّب تاني.',
-  }) {
+  String _message(FirebaseAuthException e, {required String fallback}) {
     switch (e.code) {
-      case 'invalid-phone-number':
-        return 'رقم الموبايل غير صحيح.';
-      case 'invalid-verification-code':
-        return 'الكود غلط، جرّب تاني.';
-      case 'session-expired':
-      case 'code-expired':
-        return 'الكود انتهت صلاحيته. ابعت كود جديد.';
+      case 'invalid-email':
+        return 'الإيميل مش مكتوب صح.';
+      case 'email-already-in-use':
+        return 'الإيميل ده متسجّل قبل كده. جرّب تسجيل الدخول.';
+      case 'weak-password':
+        return 'الباسورد ضعيف. اكتب 6 حروف أو أرقام على الأقل.';
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'الإيميل أو الباسورد غلط.';
+      case 'user-disabled':
+        return 'الحساب ده متوقّف.';
       case 'too-many-requests':
-      case 'quota-exceeded':
         return 'محاولات كتير. جرّب بعد شوية.';
       case 'network-request-failed':
         return 'مفيش اتصال بالإنترنت.';
       case 'operation-not-allowed':
-        return 'إرسال الرسائل لمصر مش مفعّل في Firebase (سياسة منطقة الرسائل أو تسجيل الموبايل).';
-      case 'missing-client-identifier':
-      case 'invalid-app-credential':
-      case 'app-not-authorized':
-      case 'captcha-check-failed':
-        return 'التطبيق مش مسجّل كويس في Firebase (بصمة SHA-1).';
+        return 'تسجيل الدخول بالإيميل مش مفعّل في Firebase (Authentication > Sign-in method).';
       default:
         return fallback;
     }
   }
 
-  @override
-  Future<void> sendCode(String phoneE164) {
-    final done = Completer<void>();
-    _auth.verifyPhoneNumber(
-      phoneNumber: phoneE164,
-      timeout: const Duration(seconds: 60),
-      forceResendingToken: _resendToken,
-      // Android can read the SMS by itself and sign in without the code.
-      verificationCompleted: (cred) async {
-        try {
-          await _auth.signInWithCredential(cred);
-        } catch (_) {}
-        if (!done.isCompleted) done.complete();
-      },
-      verificationFailed: (e) {
-        if (!done.isCompleted) {
-          done.completeError(
-            BackendException(
-              _message(e, fallback: 'تعذّر إرسال كود الرسالة.'),
-              code: 'auth/${e.code}',
-            ),
-          );
-        }
-      },
-      codeSent: (id, token) {
-        _verificationId = id;
-        _resendToken = token;
-        if (!done.isCompleted) done.complete();
-      },
-      codeAutoRetrievalTimeout: (id) => _verificationId ??= id,
-    );
-    return done.future;
+  Future<void> _run(Future<Object?> Function() f, String fallback) async {
+    try {
+      await f();
+    } on FirebaseAuthException catch (e) {
+      throw BackendException(
+        _message(e, fallback: fallback),
+        code: 'auth/${e.code}',
+      );
+    }
   }
 
   @override
-  Future<void> confirmCode(String code) async {
-    final id = _verificationId;
-    if (id == null) throw BackendException('ابعت الكود الأول.');
-    try {
-      await _auth.signInWithCredential(
-        PhoneAuthProvider.credential(verificationId: id, smsCode: code),
-      );
-    } on FirebaseAuthException catch (e) {
-      throw BackendException(_message(e), code: 'auth/${e.code}');
-    }
-  }
+  Future<void> signUp(String email, String password) => _run(
+    () => _auth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    ),
+    'تعذّر إنشاء الحساب.',
+  );
+
+  @override
+  Future<void> signIn(String email, String password) => _run(
+    () => _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    ),
+    'تعذّر تسجيل الدخول.',
+  );
+
+  @override
+  Future<void> sendPasswordReset(String email) => _run(
+    () => _auth.sendPasswordResetEmail(email: email.trim()),
+    'تعذّر إرسال رسالة استعادة الباسورد.',
+  );
 
   @override
   Future<void> signOut() => _auth.signOut();

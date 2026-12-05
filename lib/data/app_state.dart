@@ -148,11 +148,7 @@ class AppState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- session
 
-  static String _e164(String local) => '+20${local.substring(1)}';
-  static String _local(String e164) =>
-      e164.startsWith('+20') ? '0${e164.substring(3)}' : e164;
-
-  /// Demo only: signs in without a code.
+  /// Demo only: signs in with a phone, no account.
   void signIn(Role r, String phoneNumber) {
     role = r;
     phone = phoneNumber;
@@ -169,45 +165,54 @@ class AppState extends ChangeNotifier {
     return kDebugMode && code != null ? '$message\n($code)' : message;
   }
 
-  /// Sends the phone code. Returns a message to show when it failed.
-  Future<String?> sendCode(Role r, String phoneNumber) async {
-    // The role is only a hint for a new account: admins are made by hand in
-    // the console, so nobody can pick the admin role here.
+  /// Creates an account. The role is only a hint for a new account (admins
+  /// are made by hand in the console). The phone is typed by the person and
+  /// not verified. Returns a message to show when it failed.
+  Future<String?> signUp(
+    Role r, {
+    required String email,
+    required String password,
+    required String phone,
+  }) async {
     _pendingRole = r == Role.craftsman ? Role.craftsman : Role.user;
-    _pendingPhone = phoneNumber;
-    if (!cloud) return null;
+    _pendingPhone = phone;
     try {
-      await backend.sendCode(_e164(phoneNumber));
+      await backend.signUp(email, password);
       return null;
     } catch (e) {
-      // Failure 1: the SMS was not sent.
+      // Failure 1: the account could not be created.
       final m = e is BackendException && e.message.isNotEmpty
           ? e.message
-          : 'تعذّر إرسال كود الرسالة.';
+          : 'تعذّر إنشاء الحساب.';
       return _failure(m, e);
     }
   }
 
-  /// Checks the code and signs in. Returns a message to show when it failed.
-  /// On success the router moves the person on (the role is known after the
-  /// user record is read).
-  Future<String?> verifyCode(
-    String code, {
-    required Role role,
-    required String phone,
-  }) async {
-    if (!cloud) {
-      signIn(role, phone);
-      return null;
-    }
+  /// Signs in to an existing account. Returns a message when it failed.
+  Future<String?> logIn(String email, String password) async {
+    _pendingRole = null;
+    _pendingPhone = null;
     try {
-      await backend.confirmCode(code);
+      await backend.signIn(email, password);
       return null;
     } catch (e) {
-      // Failure 2: the code was rejected.
+      // Failure 2: the email or password was refused.
       final m = e is BackendException && e.message.isNotEmpty
           ? e.message
-          : 'الكود مرفوض أو تعذّر تأكيده. جرّب تاني.';
+          : 'الإيميل أو الباسورد غلط.';
+      return _failure(m, e);
+    }
+  }
+
+  /// Sends the password reset email. Returns a message when it failed.
+  Future<String?> resetPassword(String email) async {
+    try {
+      await backend.sendPasswordReset(email);
+      return null;
+    } catch (e) {
+      final m = e is BackendException && e.message.isNotEmpty
+          ? e.message
+          : 'تعذّر إرسال رسالة استعادة الباسورد.';
       return _failure(m, e);
     }
   }
@@ -251,14 +256,11 @@ class AppState extends ChangeNotifier {
     if (uid == id && role != null) return;
     try {
       var rec = await backend.getDoc('users/$id');
-      final phoneE164 = backend.currentPhone;
       if (rec == null) {
         final r = _pendingRole ?? Role.user;
         rec = {
           'role': r.name,
-          'phone': phoneE164 != null
-              ? _local(phoneE164)
-              : (_pendingPhone ?? ''),
+          'phone': _pendingPhone ?? '',
           'createdAt': _now.millisecondsSinceEpoch,
         };
         await backend.commit([WriteOp.set('users/$id', rec)]);
@@ -271,12 +273,12 @@ class AppState extends ChangeNotifier {
       currentCraftsmanId = role == Role.craftsman ? id : null;
       _startListening();
     } catch (e) {
-      // Failure 3: the code was accepted, but the user record could not be
+      // Failure 3: sign-in worked, but the user record could not be
       // read or created (for example the Firestore rules are not deployed).
       await backend.signOut();
       _clearSession();
       notice = _failure(
-        'الكود اتأكد لكن تعذّر فتح حسابك على قاعدة البيانات. ممكن القواعد لسه ما اتنشرتش.',
+        'تم تسجيل الدخول لكن تعذّر فتح حسابك على قاعدة البيانات. اتأكد إن قاعدة Firestore موجودة والقواعد منشورة.',
         e,
       );
     }
