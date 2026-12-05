@@ -1,0 +1,59 @@
+# Architecture
+
+## Layout
+
+```
+lib/
+  main.dart                 entry point
+  app.dart                  MaterialApp.router, fixed ar_EG locale (RTL), theme
+  core/
+    strings.dart            shared Arabic terms (roles, statuses)
+    theme/                  app_colors.dart (the only palette), app_theme.dart
+    router/                 app_router.dart (all routes), role_shell.dart (tab bar)
+    widgets/widgets.dart    StatusBadge, AppCard, EmptyState, InfoNote, PhotoTile, filters, helpers
+  data/
+    models.dart             plain data classes and enums
+    ledger.dart             commission and dues math (pure functions)
+    mock_data.dart          seed data
+    app_state.dart          in-memory store + AppScope (InheritedNotifier)
+  features/
+    auth/                   welcome, phone entry, OTP, profile
+    user/                   requests list, new request, request details and offers
+    craftsman/              incoming requests, offer form, my work and dues
+    admin/                  dashboard, craftsmen, requests, complaints, settings, catalogs
+    chat/                   chat list and chat screen
+test/                       unit and widget tests
+tool/screenshots_test.dart  generates docs/screenshots
+```
+
+Packages: `go_router` (routing), `intl`, `flutter_localizations`, `material_ui` (Material widgets, the package the current Flutter template uses). Nothing else, on purpose.
+
+## Navigation
+
+`go_router` with one `StatefulShellRoute` (bottom tab bar) per role:
+
+- User: طلباتي, المحادثات, حسابي
+- Craftsman: الطلبات, عملي, المحادثات, حسابي
+- Admin: الرئيسية, الصنايعية, الطلبات, الشكاوى, الإعدادات
+
+Full-screen routes above the tabs: new request, chat. The router `redirect` sends a signed-out person to the welcome screen and keeps each role inside its own area.
+
+## State
+
+`AppState` (a `ChangeNotifier`) holds all mock data and every action (post request, send offer, pick offer, complete job, approve craftsman, set commission, and so on). `AppScope` exposes it to widgets. Screens never change data directly; they call methods on `AppState`.
+
+This class is the single seam for Firebase. In the next step its data and methods move behind repository interfaces (for example `RequestRepository`, `OfferRepository`) with Firestore implementations, and `AppState` keeps only session and UI state. Models get `fromMap` and `toMap`.
+
+## Money rules
+
+All money math is in `lib/data/ledger.dart`, pure and unit tested, so it can move to a Cloud Function unchanged.
+
+- `commissionFor(price, rate)`: commission of one job. The rate is a percentage set by the admin, 0% at the start.
+- Cash job: `AppState.completeJob(..., cash)` adds the commission to the craftsman's `dues` and writes a ledger entry. At 0% nothing is recorded.
+- Online job: `splitOnlinePayment` clears outstanding dues first, then takes this job's commission, and the rest is the craftsman's payout. If the payment is too small for both, the uncovered part of the commission stays as a due.
+- The admin can record that a craftsman paid his dues (`settleDues`).
+- There is no payment gateway. The online button is visible and disabled. The online branch exists in code and tests so it is ready.
+
+## Planned data model for Firebase (next step, for discussion)
+
+Collections: `users`, `craftsmen`, `requests` (with `offers` and `messages` subcollections or separate collections), `complaints`, `ledger`, `config` (commission, specialties, areas). Not final.

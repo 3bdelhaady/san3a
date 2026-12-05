@@ -1,0 +1,405 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/ledger.dart';
+import '../../data/models.dart';
+import '../strings.dart';
+import '../theme/app_colors.dart';
+
+/// Text badge used for every status. Status is never shown with colour.
+enum BadgeStyle {
+  /// Black background, white text. For the state that needs attention.
+  solid,
+
+  /// White background, black border. Neutral state.
+  outline,
+
+  /// Gray text, gray border. Finished or inactive state.
+  muted,
+}
+
+class StatusBadge extends StatelessWidget {
+  const StatusBadge(this.label, {super.key, this.style = BadgeStyle.outline});
+
+  final String label;
+  final BadgeStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color bg;
+    final Color fg;
+    final Color border;
+    switch (style) {
+      case BadgeStyle.solid:
+        bg = AppColors.black;
+        fg = AppColors.white;
+        border = AppColors.black;
+      case BadgeStyle.outline:
+        bg = AppColors.white;
+        fg = AppColors.black;
+        border = AppColors.black;
+      case BadgeStyle.muted:
+        bg = AppColors.white;
+        fg = AppColors.gray500;
+        border = AppColors.gray300;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: border),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+            color: fg, fontSize: 12, fontWeight: FontWeight.w700, height: 1.4),
+      ),
+    );
+  }
+}
+
+class RequestStatusBadge extends StatelessWidget {
+  const RequestStatusBadge(this.status, {super.key});
+  final RequestStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (status) {
+      case RequestStatus.open:
+        return const StatusBadge(S.statusOpen, style: BadgeStyle.solid);
+      case RequestStatus.inProgress:
+        return const StatusBadge(S.statusInProgress);
+      case RequestStatus.done:
+        return const StatusBadge(S.statusDone, style: BadgeStyle.muted);
+      case RequestStatus.cancelled:
+        return const StatusBadge(S.statusCancelled, style: BadgeStyle.muted);
+    }
+  }
+}
+
+class OfferStatusBadge extends StatelessWidget {
+  const OfferStatusBadge(this.status, {super.key});
+  final OfferStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (status) {
+      case OfferStatus.pending:
+        return const StatusBadge(S.offerPending);
+      case OfferStatus.accepted:
+        return const StatusBadge(S.offerAccepted, style: BadgeStyle.solid);
+      case OfferStatus.rejected:
+        return const StatusBadge(S.offerRejected, style: BadgeStyle.muted);
+    }
+  }
+}
+
+class CraftsmanStatusBadge extends StatelessWidget {
+  const CraftsmanStatusBadge(this.status, {super.key});
+  final CraftsmanStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (status) {
+      case CraftsmanStatus.pending:
+        return const StatusBadge(S.craftsmanPending, style: BadgeStyle.solid);
+      case CraftsmanStatus.approved:
+        return const StatusBadge(S.craftsmanApproved);
+      case CraftsmanStatus.suspended:
+        return const StatusBadge(S.craftsmanSuspended, style: BadgeStyle.muted);
+    }
+  }
+}
+
+/// Flat bordered container. The only card style in the app.
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(16),
+    this.filled = false,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+
+  /// Inverted card (black with white text) for the one number that matters.
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = Padding(
+      padding: padding,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: filled ? AppColors.white : AppColors.black),
+        child: SizedBox(width: double.infinity, child: child),
+      ),
+    );
+    return Material(
+      color: filled ? AppColors.black : AppColors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: filled ? AppColors.black : AppColors.gray300),
+      ),
+      child: onTap == null ? body : InkWell(onTap: onTap, child: body),
+    );
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key, this.trailing});
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(text,
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 44, color: AppColors.gray500),
+            const SizedBox(height: 12),
+            Text(text,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.gray700, fontSize: 16)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Gray note box for explanations and mock-mode hints.
+class InfoNote extends StatelessWidget {
+  const InfoNote(this.text, {super.key, this.icon = Icons.info_outline});
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.gray100,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text,
+                style: const TextStyle(
+                    fontSize: 14, height: 1.5, color: AppColors.gray700)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Gray square standing for a photo. Real image upload comes with Firebase
+/// Storage.
+class PhotoTile extends StatelessWidget {
+  const PhotoTile({super.key, this.size = 76, this.onRemove});
+  final double size;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AppColors.gray100,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.gray300),
+          ),
+          child: const Icon(Icons.image_outlined, color: AppColors.gray500),
+        ),
+        if (onRemove != null)
+          PositionedDirectional(
+            top: 2,
+            start: 2,
+            child: GestureDetector(
+              onTap: onRemove,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: const BoxDecoration(
+                    color: AppColors.black, shape: BoxShape.circle),
+                child: const Icon(Icons.close, size: 14, color: AppColors.white),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class PhotoRow extends StatelessWidget {
+  const PhotoRow({super.key, required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count == 0) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [for (var i = 0; i < count; i++) const PhotoTile()],
+    );
+  }
+}
+
+/// Label and value on one row.
+class InfoRow extends StatelessWidget {
+  const InfoRow(this.label, this.value, {super.key});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(label,
+                style: const TextStyle(color: AppColors.gray700, fontSize: 14)),
+          ),
+          Expanded(
+            child: Text(value,
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String money(double v) => '${formatMoney(v)} ${S.currency}';
+
+String timeAgo(DateTime t, [DateTime? now]) {
+  final d = (now ?? DateTime.now()).difference(t);
+  if (d.inMinutes < 1) return 'الآن';
+  if (d.inMinutes < 60) return 'منذ ${d.inMinutes} دقيقة';
+  if (d.inHours < 24) return 'منذ ${d.inHours} ساعة';
+  return 'منذ ${d.inDays} يوم';
+}
+
+void showToast(BuildContext context, String text) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+}
+
+/// Simple yes/no dialog. Returns true when confirmed.
+Future<bool> confirmDialog(BuildContext context,
+    {required String title, required String body, String yes = S.confirm}) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+      content: Text(body),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(S.cancel)),
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, true), child: Text(yes)),
+      ],
+    ),
+  );
+  return r ?? false;
+}
+
+/// Padded scrollable page body shared by most screens.
+class PageBody extends StatelessWidget {
+  const PageBody({super.key, required this.children, this.bottomPadding = 24});
+  final List<Widget> children;
+  final double bottomPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPadding),
+      children: children,
+    );
+  }
+}
+
+/// Horizontal single-choice chips (filters).
+class FilterChips<T> extends StatelessWidget {
+  const FilterChips({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+  });
+
+  /// Label by value. A null key means "all".
+  final Map<T?, String> options;
+  final T? value;
+  final ValueChanged<T?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [
+          for (final e in options.entries)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChoiceChip(
+                label: Text(e.value),
+                selected: value == e.key,
+                labelStyle: TextStyle(
+                  fontFamily: 'Cairo',
+                  color: value == e.key ? AppColors.white : AppColors.black,
+                ),
+                onSelected: (_) => onChanged(e.key),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
