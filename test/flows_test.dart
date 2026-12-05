@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:san3a/app.dart';
+import 'package:san3a/core/widgets/widgets.dart';
 import 'package:san3a/data/app_state.dart';
 import 'package:san3a/data/models.dart';
 
@@ -359,4 +360,35 @@ void main() {
     expect(s.request('r8').status, RequestStatus.open);
     expect(find.byKey(const Key('reopen-request')), findsNothing);
   });
+
+  for (final scale in [1.0, 1.5, 2.0, 3.0]) {
+    testWidgets('dashboards do not overflow at text scale $scale', (t) async {
+      t.view.physicalSize = const Size(720, 1600); // 360 dp wide
+      t.view.devicePixelRatio = 2;
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      final s = AppState();
+      // A long amount and a three-digit count.
+      s.craftsman('c1').dues = 123456789.5;
+      await t.pumpWidget(app(s));
+      await t.pumpAndSettle();
+      s.signIn(Role.admin, '01000000009');
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byType(StatTile), findsNWidgets(4));
+      s.signOut();
+      await t.pumpAndSettle();
+      s.signIn(Role.craftsman, '01000000001');
+      await t.pumpAndSettle();
+      await t.tap(find.byIcon(Icons.work_outline));
+      await t.pumpAndSettle();
+      for (var i = 0; i < 6; i++) {
+        await t.drag(find.byType(ListView).first, const Offset(0, -300));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+      }
+      expect(t.takeException(), isNull);
+    });
+  }
 }

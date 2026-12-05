@@ -32,36 +32,28 @@ class AdminDashboardScreen extends StatelessWidget {
       body: PageBody(
         children: [
           const SizedBox(height: 8),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.45,
-            children: [
-              _Counter(
-                '$pending',
-                'صنايعية بانتظار الاعتماد',
-                onTap: () => context.go(Routes.adminCraftsmen),
-              ),
-              _Counter(
-                '$openComplaints',
-                'شكاوى مفتوحة',
-                onTap: () => context.go(Routes.adminComplaints),
-              ),
-              _Counter(
-                '$openRequests',
-                'طلبات مفتوحة',
-                onTap: () => context.go(Routes.adminRequests),
-              ),
-              _Counter(
-                money(totalDues),
-                'مستحقات على الصنايعية',
-                onTap: () => context.go(Routes.adminCraftsmen),
-              ),
-            ],
-          ),
+          StatGrid([
+            StatTile(
+              '$pending',
+              'صنايعية بانتظار الاعتماد',
+              onTap: () => context.go(Routes.adminCraftsmen),
+            ),
+            StatTile(
+              '$openComplaints',
+              'شكاوى مفتوحة',
+              onTap: () => context.go(Routes.adminComplaints),
+            ),
+            StatTile(
+              '$openRequests',
+              'طلبات مفتوحة',
+              onTap: () => context.go(Routes.adminRequests),
+            ),
+            StatTile(
+              money(totalDues),
+              'مستحقات على الصنايعية',
+              onTap: () => context.go(Routes.adminCraftsmen),
+            ),
+          ]),
           const SectionTitle('إعدادات سريعة'),
           AppCard(
             onTap: () => context.go(Routes.adminSettings),
@@ -82,38 +74,6 @@ class AdminDashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           OutlinedButton(onPressed: state.signOut, child: const Text(S.logout)),
-        ],
-      ),
-    );
-  }
-}
-
-class _Counter extends StatelessWidget {
-  const _Counter(this.value, this.label, {required this.onTap});
-  final String value;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: AppColors.gray700),
-          ),
         ],
       ),
     );

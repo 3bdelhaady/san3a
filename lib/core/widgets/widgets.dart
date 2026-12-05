@@ -42,7 +42,10 @@ class StatusBadge extends StatelessWidget {
         fg = AppColors.gray500;
         border = AppColors.gray300;
     }
+    // A cap on the width: at a large text scale the label wraps inside the
+    // badge instead of pushing the row past the card edge.
     return Container(
+      constraints: const BoxConstraints(maxWidth: 150),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
@@ -421,5 +424,72 @@ class RatingSummary extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// A number above a label. The card is as tall as its content, so it holds at
+/// any text scale. A long number shrinks to the card width instead of
+/// wrapping, and a long label wraps.
+class StatTile extends StatelessWidget {
+  const StatTile(this.value, this.label, {super.key, this.onTap});
+  final String value;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 13, color: AppColors.gray700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Stat tiles in rows of two. Both tiles of a row get the height of the taller
+/// one.
+class StatGrid extends StatelessWidget {
+  const StatGrid(this.tiles, {super.key});
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 2) {
+      if (i > 0) rows.add(const SizedBox(height: 10));
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: tiles[i]),
+              const SizedBox(width: 10),
+              Expanded(
+                child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox(),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Column(children: rows);
   }
 }

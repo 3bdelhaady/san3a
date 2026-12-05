@@ -114,13 +114,23 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                               children: [
                                 const Icon(Icons.place_outlined, size: 18),
                                 const SizedBox(width: 4),
-                                Text(state.areaName(r.areaId)),
-                                const Spacer(),
-                                Text(
-                                  timeAgo(r.createdAt),
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.gray500,
+                                Expanded(
+                                  child: Text(
+                                    state.areaName(r.areaId),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    timeAgo(r.createdAt),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.gray500,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -394,22 +404,23 @@ class MyWorkScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: _Stat('${me.jobsDone}', 'شغلانة منفّذة')),
-              const SizedBox(width: 10),
-              Expanded(child: _Stat('${pending.length}', 'عرض في الانتظار')),
-            ],
-          ),
+          StatGrid([
+            StatTile('${me.jobsDone}', 'شغلانة منفّذة'),
+            StatTile('${pending.length}', 'عرض في الانتظار'),
+          ]),
           const SizedBox(height: 10),
           AppCard(
             child: Row(
               children: [
-                const Text('تقييمك'),
-                const Spacer(),
-                RatingSummary(
-                  average: state.craftsmanRating(me.id).average,
-                  count: state.craftsmanRating(me.id).count,
+                const Expanded(child: Text('تقييمك')),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: RatingSummary(
+                      average: state.craftsmanRating(me.id).average,
+                      count: state.craftsmanRating(me.id).count,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -488,31 +499,6 @@ class _RateCustomer extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat(this.value, this.label);
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
-          ),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: AppColors.gray700),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _JobTile extends StatelessWidget {
   const _JobTile({required this.offer});
   final Offer offer;
@@ -549,12 +535,18 @@ class _JobTile extends StatelessWidget {
                 ],
               ),
             ),
-            Text(
-              money(offer.price),
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
             const SizedBox(width: 10),
-            OfferStatusBadge(offer.status),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  money(offer.price),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                OfferStatusBadge(offer.status),
+              ],
+            ),
           ],
         ),
       ),

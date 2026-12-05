@@ -28,52 +28,62 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(flex: 2),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Container(
-                  width: 88,
-                  height: 88,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.black,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: const Icon(
-                    Icons.handyman_outlined,
-                    color: AppColors.white,
-                    size: 46,
-                  ),
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight - 48),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Spacer(flex: 2),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        width: 88,
+                        height: 88,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.black,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: const Icon(
+                          Icons.handyman_outlined,
+                          color: AppColors.white,
+                          size: 46,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      S.appName,
+                      style: TextStyle(
+                        fontSize: 44,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      S.appTagline,
+                      style: TextStyle(fontSize: 17, color: AppColors.gray700),
+                    ),
+                    const Spacer(flex: 3),
+                    FilledButton(
+                      key: const Key('enter-user'),
+                      onPressed: () => context.go(Routes.login(Role.user)),
+                      child: const Text('أنا عميل وعايز صنايعي'),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      key: const Key('enter-craftsman'),
+                      onPressed: () => context.go(Routes.login(Role.craftsman)),
+                      child: const Text('أنا صنايعي'),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
-              const Text(
-                S.appName,
-                style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                S.appTagline,
-                style: TextStyle(fontSize: 17, color: AppColors.gray700),
-              ),
-              const Spacer(flex: 3),
-              FilledButton(
-                key: const Key('enter-user'),
-                onPressed: () => context.go(Routes.login(Role.user)),
-                child: const Text('أنا عميل وعايز صنايعي'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                key: const Key('enter-craftsman'),
-                onPressed: () => context.go(Routes.login(Role.craftsman)),
-                child: const Text('أنا صنايعي'),
-              ),
-            ],
+            ),
           ),
         ),
       ),
