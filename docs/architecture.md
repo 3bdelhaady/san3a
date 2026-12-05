@@ -7,7 +7,7 @@ lib/
   main.dart                 entry point
   app.dart                  MaterialApp.router, fixed ar_EG locale (RTL), theme
   core/
-    strings.dart            shared Arabic terms (roles, statuses)
+    strings.dart            shared UI strings (roles, statuses)
     theme/                  app_colors.dart (the only palette), app_theme.dart
     router/                 app_router.dart (all routes), role_shell.dart (tab bar)
     widgets/widgets.dart    StatusBadge, AppCard, EmptyState, InfoNote, PhotoTile, filters, helpers
@@ -32,9 +32,9 @@ Packages: `go_router` (routing), `intl`, `flutter_localizations`, `material_ui` 
 
 `go_router` with one `StatefulShellRoute` (bottom tab bar) per role:
 
-- User: طلباتي, المحادثات, حسابي
-- Craftsman: الطلبات, عملي, المحادثات, حسابي
-- Admin: الرئيسية, الصنايعية, الطلبات, الشكاوى, الإعدادات
+- User: my requests, chats, profile
+- Craftsman: incoming requests, my work, chats, profile
+- Admin: dashboard, craftsmen, requests, complaints, settings
 
 Full-screen routes above the tabs: new request, chat. The router `redirect` sends a signed-out person to the welcome screen and keeps each role inside its own area.
 

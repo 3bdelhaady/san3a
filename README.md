@@ -1,37 +1,37 @@
-# صنعة (San3a)
+# San3a
 
-تطبيق Flutter يربط طلاب جامعة قنا بصنايعية موثوقين. العميل ينشر طلب بالتخصص والمنطقة والصور، والصنايعية يبعتوا عروض أسعار، والعميل يقارن ويختار.
+Flutter app (Android and iOS) that connects Qena University students with craftsmen. A user posts a request with specialty, area and photos. Craftsmen send price offers. The user compares the offers and picks one.
 
-San3a is a Flutter app (Android and iOS) that connects Qena University students with craftsmen. A user posts a request, craftsmen send price offers, the user compares them and picks one.
+The app's display name in the UI is the Arabic word for "craft". The package and repo name is `san3a`.
 
-> **Status: step 1, UI scaffold.** Everything runs on in-memory mock data. There is no backend yet. Firebase (auth, database, storage) comes in the next step. See [docs/decisions.md](docs/decisions.md) for what is decided and what is still open.
+> **Status: step 1, UI scaffold.** Everything runs on in-memory mock data. There is no backend yet. Firebase (auth, database, storage) is the next step. See [docs/decisions.md](docs/decisions.md) for what is decided and what is open.
 
-## Accounts
+## Account types
 
-| Account | Arabic | What it does |
-| --- | --- | --- |
-| User | عميل | Posts requests, compares offers, picks one, chats, confirms the job |
-| Craftsman | صنايعي | Sees requests that match his specialty and area, sends offers, tracks dues |
-| Admin | مشرف | Approves craftsmen, edits specialties and areas, sets the commission, reviews requests and complaints |
+| Account | What it does |
+| --- | --- |
+| User | Posts requests, compares offers, picks one, chats, confirms the job |
+| Craftsman | Sees requests matching his specialties and areas, sends offers, tracks dues |
+| Admin | Approves craftsmen, edits specialties and areas, sets the commission, reviews requests and complaints |
 
 ## Design
 
-- Arabic only, right to left. The locale is fixed to `ar_EG`.
-- Black and white only. No accent colour anywhere. Status is shown with text badges, never with colour.
-- Monochrome Material icons. Flat bordered cards, no shadows, no gradients.
+- Arabic only, right to left. The locale is fixed to `ar_EG`. All user-facing strings are Arabic and live in the code.
+- Black and white only. No accent colour. Status is shown with text badges, not colour.
+- Monochrome Material icons. Flat bordered cards, no shadows or gradients.
 - Font: Cairo (SIL Open Font License, see `assets/fonts/OFL.txt`).
 
 ## Run
 
-Requirements: Flutter (stable, Dart ^3.14). Tested with Flutter 3.50.2.
+Requires Flutter (stable, Dart ^3.14). Tested with Flutter 3.50.2.
 
 ```bash
 flutter pub get
-flutter run                  # pick an Android or iOS device
+flutter run                  # choose an Android or iOS device
 flutter run -d chrome        # quick look in a browser
 ```
 
-Mock sign-in: choose a role on the first screen, type any valid Egyptian mobile number (`01012345678`), then any 6-digit code. Mock identities: the user is "طالب جامعة قنا", the craftsman is "أحمد علي" (plumbing and electrical).
+Mock sign-in: pick a role on the first screen, enter any valid Egyptian mobile number (for example `01012345678`), then any 6-digit code. The mock user and the mock craftsman (plumbing and electrical) are fixed identities.
 
 ## Check
 
@@ -52,7 +52,7 @@ flutter test tool/screenshots_test.dart
 
 - [docs/architecture.md](docs/architecture.md): structure, routing, state, money rules, how Firebase plugs in
 - [docs/features.md](docs/features.md): features by role and what is mock
-- [docs/decisions.md](docs/decisions.md): each decision and why, plus open questions
+- [docs/decisions.md](docs/decisions.md): each decision and why, assumptions, open questions
 
 ## Screenshots
 
