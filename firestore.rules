@@ -55,18 +55,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // ------------------------------------- lists and settings (admin only)
-    match /specialties/{id} {
+    // ------------------------------------------------------ shared config
+    // One document, config/app: specialties, areas and the commission.
+    // Any signed-in account may create it once, when it does not exist (the
+    // first launch of a new project). After that only an admin changes it.
+    match /config/{id} {
       allow read: if signedIn();
-      allow write: if isAdmin();
-    }
-    match /areas/{id} {
-      allow read: if signedIn();
-      allow write: if isAdmin();
-    }
-    match /settings/{id} {
-      allow read: if signedIn();
-      allow write: if isAdmin();
+      allow create: if signedIn() && id == 'app'
+        && request.resource.data.keys().hasOnly(
+            ['commissionPercent', 'specialties', 'areas'])
+        && request.resource.data.commissionPercent == 0;
+      allow update: if isAdmin() && id == 'app';
     }
 
     // ---------------------------------------------------------- craftsmen

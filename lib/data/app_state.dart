@@ -118,8 +118,9 @@ class AppState extends ChangeNotifier {
   late List<LedgerEntry> ledger;
   late List<Rating> ratings;
 
-  bool _settingsLoaded = false, _specLoaded = false, _areasLoaded = false;
-  bool _settingsExists = false;
+  // The shared lists and the commission live in one document, config/app.
+  bool _configLoaded = false;
+  Map<String, dynamic>? _config;
 
   /// Commission percentage, controlled by the admin. Starts at 0%.
   double commissionPercent = 0;
@@ -275,8 +276,8 @@ class AppState extends ChangeNotifier {
     _subs.clear();
     _craftsmanQuerySig = null;
     _requestSubs.clear();
-    _settingsLoaded = _specLoaded = _areasLoaded = false;
-    _settingsExists = false;
+    _configLoaded = false;
+    _config = null;
   }
 
   void _listen(List<DataQuery> q, void Function(List<Map<String, dynamic>>) f) {
@@ -293,21 +294,19 @@ class AppState extends ChangeNotifier {
 
   void _startListening() {
     final me = uid!;
-    _listen([const DataQuery('specialties')], (d) {
-      specialties = d.map(specialtyFromMap).toList();
-      _specLoaded = true;
-      _maybeSeed();
-    });
-    _listen([const DataQuery('areas')], (d) {
-      areas = d.map(areaFromMap).toList();
-      _areasLoaded = true;
-      _maybeSeed();
-    });
-    _listen([const DataQuery('settings')], (d) {
-      final app = d.where((x) => x['id'] == 'app').firstOrNull;
-      _settingsExists = app != null;
-      commissionPercent = (app?['commissionPercent'] as num?)?.toDouble() ?? 0;
-      _settingsLoaded = true;
+    _listen([const DataQuery('config')], (d) {
+      _config = d.where((x) => x['id'] == 'app').firstOrNull;
+      final c = _config;
+      specialties = [
+        for (final m in (c?['specialties'] as List?) ?? const [])
+          specialtyFromMap(Map<String, dynamic>.from(m as Map)),
+      ];
+      areas = [
+        for (final m in (c?['areas'] as List?) ?? const [])
+          areaFromMap(Map<String, dynamic>.from(m as Map)),
+      ];
+      commissionPercent = (c?['commissionPercent'] as num?)?.toDouble() ?? 0;
+      _configLoaded = true;
       _maybeSeed();
     });
 
@@ -406,19 +405,41 @@ class AppState extends ChangeNotifier {
     _subs.add(sub);
   }
 
-  /// A new project has no specialties and areas: the first admin session
-  /// writes the starting lists once (never again, so deleting them sticks).
+  /// A new project has no lists yet. The first person to open the app, of
+  /// any role, writes the starting specialties, areas and a 0% commission
+  /// into config/app. Only what is missing is filled, so lists that exist
+  /// are never replaced. Once the document exists only an admin can change
+  /// it, so a customer or craftsman never writes it again.
   void _maybeSeed() {
-    if (role != Role.admin) return;
-    if (!(_settingsLoaded && _specLoaded && _areasLoaded)) return;
-    if (_settingsExists) return;
-    _settingsExists = true;
+    if (!_configLoaded) return;
+    final c = _config;
+    if (c != null && role != Role.admin) return;
     final seed = MockData.build(_now);
+    final fill = <String, Object?>{
+      if (c == null || c['commissionPercent'] == null) 'commissionPercent': 0,
+      if (c == null || c['specialties'] == null)
+        'specialties': [for (final x in seed.specialties) _specialtyMap(x)],
+      if (c == null || c['areas'] == null)
+        'areas': [for (final x in seed.areas) _areaMap(x)],
+    };
+    if (fill.isEmpty) return;
+    // Mark the document as present so one snapshot cannot trigger two writes.
+    _config = {...?c, ...fill, 'id': 'app'};
+    _write([WriteOp.set('config/app', fill)]);
+  }
+
+  Map<String, Object?> _specialtyMap(Specialty s) => {
+    'id': s.id,
+    ...specialtyToMap(s),
+  };
+  Map<String, Object?> _areaMap(Area a) => {'id': a.id, ...areaToMap(a)};
+
+  void _saveLists() {
     _write([
-      WriteOp.set('settings/app', {'commissionPercent': 0}),
-      for (final s in seed.specialties)
-        WriteOp.set('specialties/${s.id}', specialtyToMap(s)),
-      for (final a in seed.areas) WriteOp.set('areas/${a.id}', areaToMap(a)),
+      WriteOp.set('config/app', {
+        'specialties': [for (final x in specialties) _specialtyMap(x)],
+        'areas': [for (final x in areas) _areaMap(x)],
+      }),
     ]);
   }
 
@@ -955,26 +976,26 @@ class AppState extends ChangeNotifier {
   void addSpecialty(String name) {
     final sp = Specialty(_id('s'), name);
     specialties.add(sp);
-    _write([WriteOp.set('specialties/${sp.id}', specialtyToMap(sp))]);
+    _saveLists();
     notifyListeners();
   }
 
   void removeSpecialty(String id) {
     specialties.removeWhere((s) => s.id == id);
-    _write([WriteOp.delete('specialties/$id')]);
+    _saveLists();
     notifyListeners();
   }
 
   void addArea(String name) {
     final ar = Area(_id('a'), name);
     areas.add(ar);
-    _write([WriteOp.set('areas/${ar.id}', areaToMap(ar))]);
+    _saveLists();
     notifyListeners();
   }
 
   void removeArea(String id) {
     areas.removeWhere((a) => a.id == id);
-    _write([WriteOp.delete('areas/$id')]);
+    _saveLists();
     notifyListeners();
   }
 
@@ -983,7 +1004,7 @@ class AppState extends ChangeNotifier {
     if (percent.isNaN || percent < 0 || percent > 100) return false;
     commissionPercent = percent;
     _write([
-      WriteOp.set('settings/app', {'commissionPercent': percent}),
+      WriteOp.set('config/app', {'commissionPercent': percent}),
     ]);
     notifyListeners();
     return true;

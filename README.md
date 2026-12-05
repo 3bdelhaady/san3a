@@ -36,6 +36,12 @@ flutter run                  # Android device or emulator
 
 The repo contains `android/app/google-services.json`, so no other file is needed. The app uses the real Firebase project (phone sign-in and Firestore). Two things must be true on the Firebase side, see [docs/firebase-setup.md](docs/firebase-setup.md): the rules in `firestore.rules` are deployed, and the SHA-1 of the machine's debug key is added to the Android app (phone sign-in on Android does not work without it).
 
+First run, in this order:
+
+1. Deploy `firestore.rules` and add your debug SHA-1 in the Firebase console (details in the setup doc). Phone sign-in and the Firestore database are already enabled.
+2. `flutter run` and sign in with a phone number and the SMS code. The first launch on a new project fills the specialties, areas and a 0% commission by itself, for any role.
+3. To open the admin area, set `role` to `admin` on your user document in Firestore, then sign out and in. Without this you only see the customer and craftsman sides.
+
 Offline demo, no Firebase needed:
 
 ```bash

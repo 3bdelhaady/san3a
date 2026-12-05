@@ -138,26 +138,34 @@ void main() {
       expect(db.docs['users/${a.uid}']!['role'], 'user');
     });
 
-    test('an admin record opens the admin and seeds the lists once', () async {
+    test(
+      'the first person to open the app seeds the lists, whatever the role',
+      () async {
+        final c = await phoneApp('01112345678', Role.craftsman);
+        expect(c.specialties, isNotEmpty);
+        expect(c.areas, isNotEmpty);
+        expect(db.docs['config/app']!['commissionPercent'], 0);
+        final before = (db.docs['config/app']!['specialties'] as List).length;
+        // A second person does not write it again.
+        final u = await phoneApp('01012345678', Role.user);
+        expect(u.specialties.length, before);
+      },
+    );
+
+    test('an admin record opens the admin and can edit the lists', () async {
       final a = await adminApp();
       expect(a.role, Role.admin);
       expect(a.specialties, isNotEmpty);
-      expect(a.areas, isNotEmpty);
-      expect(db.docs['settings/app']!['commissionPercent'], 0);
-      // Deleting a specialty is not undone by the next admin session.
       a.removeSpecialty(a.specialties.first.id);
+      a.addArea('منطقة جديدة');
       await pumpEventQueue();
       final count = a.specialties.length;
       await a.signOut();
       await pumpEventQueue();
-      await a.sendCode(Role.user, '01000000009');
-      await a.verifyCode(
-        InMemoryBackend.validCode,
-        role: Role.user,
-        phone: '01000000009',
-      );
-      await pumpEventQueue();
-      expect(a.specialties.length, count);
+      // Deleting a specialty is not undone by the next session.
+      final u = await phoneApp('01012345678', Role.user);
+      expect(u.specialties.length, count);
+      expect(u.areas.map((x) => x.name), contains('منطقة جديدة'));
     });
   });
 

@@ -18,6 +18,12 @@ Other limits: the free plan sends about 10 SMS a day; for more, add test phone n
 
 Version 1 has no photos, so Cloud Storage is not used and no paid plan is needed for it (decision 22).
 
+## First-run order
+
+1. Deploy the rules and add the SHA-1 (below). Phone sign-in and the Firestore database are already enabled.
+2. Run the app and sign in with any phone. The first launch on a new project writes the starting specialties, areas and a 0% commission into `config/app`, so the pickers are filled for whoever opens the app first. No admin step is needed for that.
+3. To use the admin area, make an admin (step 7 below).
+
 ## Steps in the Firebase console
 
 1. **Authentication > Sign-in method:** turn on **Phone**.
@@ -26,7 +32,7 @@ Version 1 has no photos, so Cloud Storage is not used and no paid plan is needed
 4. **Firestore Database:** create the database in production mode (the rules below replace the default).
 5. **API key:** in Google Cloud console > APIs and Services > Credentials, restrict the Android API key to the package `com.san3a.app` and its SHA-1.
 6. Deploy the rules (next section).
-7. **Make the first admin:** open the app, sign in with the admin's phone, then in Firestore open `users/<his uid>` and change `role` from `user` to `admin`. Sign out and in again. The first admin session also writes the starting specialties, areas and a 0% commission.
+7. **Make the first admin:** open the app, sign in with the admin's phone, then in Firestore open `users/<his uid>` and change `role` from `user` to `admin`. Sign out and in again.
 
 ## Deploying the rules
 
@@ -52,7 +58,7 @@ Or paste the file contents in the console under Firestore > Rules. The queries i
 | `ledger` | none | his own entries | all |
 | `ratings` | customer ratings of everybody, and ratings about him | customer ratings, and his own | all |
 | `complaints` | can file one | none | read and resolve |
-| `specialties`, `areas`, `settings` | read | read | read and write |
+| `config/app` (specialties, areas, commission) | read; the first launch of a new project creates it | same | read and edit |
 
 ## Limits to know
 

@@ -100,10 +100,9 @@ All money math is in `lib/data/ledger.dart`, pure and unit tested, so it can mov
 | `ledger` | generated | craftsman, request, type, amount, time |
 | `ratings` | `<requestId>_<role>` | request, side, writer, rated id, stars, comment |
 | `complaints` | generated | request, writer, names, text, status |
-| `specialties`, `areas` | generated | name |
-| `settings` | `app` | `commissionPercent` |
+| `config` | `app` | `specialties` and `areas` (lists of id and name), `commissionPercent` |
 
-Dues and the job count are changed with increments, so two jobs that finish together cannot overwrite each other. The first admin session writes the starting specialties, areas and a 0% commission once, when `settings/app` does not exist yet.
+Dues and the job count are changed with increments, so two jobs that finish together cannot overwrite each other. The first person to open the app on a new project, of any role, writes the starting specialties, areas and a 0% commission into `config/app` (only what is missing is filled). After that only an admin can change that document, from the catalogs and settings screens.
 
 ## App identity
 
