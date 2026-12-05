@@ -12,7 +12,9 @@ const env = await initializeTestEnvironment({
 let bad = 0;
 async function check(name, p) { try { await p; console.log('ok  ', name); } catch (e) { bad++; console.log('FAIL', name, e.message.split('\n')[0]); } }
 
-const userUid = 'uid-201000000001', craftUid = 'uid-201000000002';
+const users = Object.entries(docs).filter(([k]) => k.startsWith('users/'));
+const userUid = users.find(([, v]) => v.role === 'user')[0].split('/')[1];
+const craftUid = users.find(([, v]) => v.role === 'craftsman')[0].split('/')[1];
 const u = env.authenticatedContext(userUid).firestore();
 const c = env.authenticatedContext(craftUid).firestore();
 const k = (p) => doc(u, p);
