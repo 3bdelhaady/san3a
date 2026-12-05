@@ -73,6 +73,8 @@ class RequestStatusBadge extends StatelessWidget {
         return const StatusBadge(S.statusDone, style: BadgeStyle.muted);
       case RequestStatus.cancelled:
         return const StatusBadge(S.statusCancelled, style: BadgeStyle.muted);
+      case RequestStatus.expired:
+        return const StatusBadge(S.statusExpired);
     }
   }
 }
@@ -90,6 +92,8 @@ class OfferStatusBadge extends StatelessWidget {
         return const StatusBadge(S.offerAccepted, style: BadgeStyle.solid);
       case OfferStatus.rejected:
         return const StatusBadge(S.offerRejected, style: BadgeStyle.muted);
+      case OfferStatus.withdrawn:
+        return const StatusBadge(S.offerWithdrawn, style: BadgeStyle.muted);
     }
   }
 }
@@ -105,6 +109,8 @@ class CraftsmanStatusBadge extends StatelessWidget {
         return const StatusBadge(S.craftsmanPending, style: BadgeStyle.solid);
       case CraftsmanStatus.approved:
         return const StatusBadge(S.craftsmanApproved);
+      case CraftsmanStatus.rejected:
+        return const StatusBadge(S.craftsmanRejected);
       case CraftsmanStatus.suspended:
         return const StatusBadge(S.craftsmanSuspended, style: BadgeStyle.muted);
     }
@@ -400,6 +406,51 @@ class FilterChips<T> extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Star row, read only. Black stars for the value, outlined for the rest.
+class StarRow extends StatelessWidget {
+  const StarRow(this.stars, {super.key, this.size = 18});
+  final int stars;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= 5; i++)
+          Icon(i <= stars ? Icons.star : Icons.star_border, size: size),
+      ],
+    );
+  }
+}
+
+/// Short rating summary: one star, average and count.
+class RatingSummary extends StatelessWidget {
+  const RatingSummary({super.key, required this.average, required this.count});
+  final double average;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count == 0) {
+      return const Text('جديد · بدون تقييم',
+          style: TextStyle(fontSize: 13, color: AppColors.gray700));
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.star, size: 16),
+        const SizedBox(width: 3),
+        Text(average.toStringAsFixed(1),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+        const SizedBox(width: 4),
+        Text('($count تقييم)',
+            style: const TextStyle(fontSize: 13, color: AppColors.gray700)),
+      ],
     );
   }
 }

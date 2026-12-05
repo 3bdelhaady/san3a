@@ -263,9 +263,26 @@ class UserRequestScreen extends StatelessWidget {
                 if (r.photoCount > 0) const SizedBox(height: 10),
                 InfoRow('المنطقة', state.areaName(r.areaId)),
                 InfoRow('نُشر', timeAgo(r.createdAt)),
+                if (r.status == RequestStatus.open)
+                  InfoRow('ينتهي بعد', _daysText(state.daysLeft(r))),
               ],
             ),
           ),
+          if (r.status == RequestStatus.expired) ...[
+            const SizedBox(height: 14),
+            const InfoNote(
+                'انتهت مهلة الطلب (7 أيام) من غير اختيار عرض. تقدر تفتحه تاني بضغطة واحدة.',
+                icon: Icons.schedule),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('reopen-request'),
+              onPressed: () {
+                state.reopenRequest(r.id);
+                showToast(context, 'تم إعادة فتح الطلب لمدة 7 أيام');
+              },
+              child: const Text('إعادة فتح الطلب'),
+            ),
+          ],
           if (r.status == RequestStatus.open) ...[
             SectionTitle('العروض (${offers.length})'),
             if (offers.isEmpty)
@@ -323,6 +340,8 @@ class UserRequestScreen extends StatelessWidget {
               InfoRow('طريقة الدفع',
                   r.paymentMethod == PaymentMethod.cash ? 'كاش' : 'أونلاين'),
               const SizedBox(height: 12),
+              _RateButton(requestId: r.id),
+              const SizedBox(height: 10),
               OutlinedButton(
                 key: const Key('file-complaint'),
                 onPressed: () => _complaintSheet(context, state, r.id),
@@ -379,6 +398,42 @@ class UserRequestScreen extends StatelessWidget {
   }
 }
 
+String _daysText(int days) {
+  if (days <= 0) return 'أقل من يوم';
+  if (days == 1) return 'يوم واحد';
+  if (days == 2) return 'يومين';
+  return '$days أيام';
+}
+
+/// Button that opens the rating screen, or shows the rating already given.
+class _RateButton extends StatelessWidget {
+  const _RateButton({required this.requestId});
+  final String requestId;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final given = state.ratingBy(requestId, Role.user);
+    if (given != null) {
+      return AppCard(
+        key: const Key('my-rating'),
+        child: Row(
+          children: [
+            const Text('تقييمك للصنايعي'),
+            const Spacer(),
+            StarRow(given.stars),
+          ],
+        ),
+      );
+    }
+    return FilledButton(
+      key: const Key('rate-craftsman'),
+      onPressed: () => context.push(Routes.rate(requestId)),
+      child: const Text('قيّم الصنايعي'),
+    );
+  }
+}
+
 class _OfferCard extends StatelessWidget {
   const _OfferCard({required this.offer, required this.canPick});
   final Offer offer;
@@ -388,6 +443,7 @@ class _OfferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final c = state.craftsman(offer.craftsmanId);
+    final rating = state.craftsmanRating(c.id);
     return AppCard(
       key: Key('offer-card-${offer.id}'),
       child: Column(
@@ -406,6 +462,8 @@ class _OfferCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
+          RatingSummary(average: rating.average, count: rating.count),
+          const SizedBox(height: 2),
           Text('${c.jobsDone} شغلانة منفّذة',
               style: const TextStyle(fontSize: 13, color: AppColors.gray700)),
           const SizedBox(height: 10),

@@ -54,6 +54,14 @@ All money math is in `lib/data/ledger.dart`, pure and unit tested, so it can mov
 - The admin can record that a craftsman paid his dues (`settleDues`).
 - There is no payment gateway. The online button is visible and disabled. The online branch exists in code and tests so it is ready.
 
+## Registration, expiry, ratings
+
+- `AppState.currentCraftsmanId` is set at sign-in by matching the phone to a craftsman. When there is no match he is new and the router sends him to the registration form. The router redirect also keeps a pending, rejected or suspended craftsman on the status screen, and only an approved craftsman reaches requests, work and chats.
+- `submitRegistration` creates the account (or resubmits a rejected one) as `pending`. `rejectCraftsman` requires a reason.
+- Request expiry is computed from `ServiceRequest.openedAt` and `AppState.requestLifetime` (7 days). The `requests` getter marks stale open requests as `expired` before returning, so all screens agree. `reopenRequest` resets `openedAt`. With Firebase this becomes a scheduled function or a read-time check.
+- Ratings are a list of `Rating` records (request, side, target, stars, comment). `rate` checks that the job is done, stars are 1 to 5, and the side has not rated yet. `craftsmanRating` returns average and count from customer ratings.
+- `withdrawOffer` only works for the craftsman's own pending offer on an open request.
+
 ## Planned data model for Firebase (next step, for discussion)
 
 Collections: `users`, `craftsmen`, `requests` (with `offers` and `messages` subcollections or separate collections), `complaints`, `ledger`, `config` (commission, specialties, areas). Not final.

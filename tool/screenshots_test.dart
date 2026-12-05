@@ -24,10 +24,11 @@ Future<void> shot(WidgetTester t, String name) async {
   });
 }
 
-Future<void> login(WidgetTester t, String key) async {
+Future<void> login(WidgetTester t, String key,
+    {String phone = '01012345678'}) async {
   await t.tap(find.byKey(Key(key)));
   await t.pumpAndSettle();
-  await t.enterText(find.byKey(const Key('phone-field')), '01012345678');
+  await t.enterText(find.byKey(const Key('phone-field')), phone);
   await t.tap(find.byKey(const Key('send-code')));
   await t.pumpAndSettle();
   await t.enterText(find.byKey(const Key('otp-field')), '123456');
@@ -76,7 +77,7 @@ void main() {
     await t.pumpAndSettle();
     s.signOut();
     await t.pumpAndSettle();
-    await login(t, 'enter-craftsman');
+    await login(t, 'enter-craftsman', phone: '01000000001');
     await shot(t, '07-craftsman-incoming');
     await t.tap(find.byKey(const Key('incoming-r4')));
     await shot(t, '08-craftsman-offer');
@@ -92,5 +93,36 @@ void main() {
     await shot(t, '11-admin-craftsmen');
     await t.tap(find.text('الإعدادات').last);
     await shot(t, '12-admin-settings');
+
+    // Craftsman registration, rejection and rating.
+    s.signOut();
+    await t.pumpAndSettle();
+    await login(t, 'enter-craftsman', phone: '01199999999');
+    await t.enterText(find.byKey(const Key('signup-name')), 'سامي محمود');
+    await t.tap(find.byKey(const Key('signup-specialty-s3')));
+    await t.tap(find.byKey(const Key('signup-specialty-s4')));
+    await t.tap(find.byKey(const Key('signup-area-a1')));
+    await t.tap(find.byKey(const Key('signup-id-photo')));
+    await shot(t, '13-craftsman-signup');
+    s.signOut();
+    await t.pumpAndSettle();
+    await login(t, 'enter-craftsman', phone: '01000000005');
+    await shot(t, '14-craftsman-rejected');
+    s.signOut();
+    await t.pumpAndSettle();
+    await login(t, 'enter-user');
+    await t.tap(find.byKey(const Key('request-card-r3')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('rate-craftsman')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('star-4')));
+    await t.enterText(find.byKey(const Key('rating-comment')), 'شغل نضيف وملتزم بالميعاد');
+    await shot(t, '15-rating');
+    await t.tap(find.byKey(const Key('rating-submit')));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(BackButton).first);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('request-card-r8')));
+    await shot(t, '16-request-expired');
   });
 }

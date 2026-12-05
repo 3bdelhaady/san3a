@@ -19,6 +19,9 @@ Legend: **Done** = works on mock data. **Mock** = placeholder until Firebase.
 - Confirm the job is done and paid in cash. Done
 - "Pay online (soon)" button. Visible and disabled, no gateway.
 - Cancel an open request. Done
+- An open request shows how many days are left. It expires after 7 days without a pick, shows an "expired" badge, and the user reopens it with one tap (new 7 days, existing offers stay). Done
+- Rate the craftsman (1 to 5 stars, optional comment up to 140 characters) after the job is done, once per job. Done
+- Offer cards show the craftsman's average rating and rating count. Done
 - File a complaint after a job. Done
 
 ## Craftsman
@@ -27,13 +30,18 @@ Legend: **Done** = works on mock data. **Mock** = placeholder until Firebase.
 - Request details and send a price offer with a note. Done
 - My work: dues balance, current commission rate, jobs in progress, offers waiting, finished jobs, account movements. Done
 - Chat with the user. Done
-- Sign-up with specialties and areas: not built yet (see open questions).
+- Registration: name, specialties, areas, ID photo and personal photo (photos are mock). Then "pending approval". Done
+- Until approved he sees only the status screen: no requests, offers or chats. Done
+- Rejected: sees the admin's reason, can edit the form and resubmit. Done
+- Withdraw his own offer while it is pending and the request is open. No editing; after withdrawing he can send a new offer. Done
+- Rate the customer (1 to 5 stars, optional comment) after the job is done, once per job. Done
+- Shows his own average rating and count in "my work". Done
 
 ## Admin
 
 - Dashboard with counters. Done
-- Craftsmen: approve, reject, suspend, record that dues were paid. Done
+- Craftsmen: approve, reject (a reason is required), suspend, record that dues were paid. Pending cards show the ID and personal photo slots. Filters include pending, approved, rejected, suspended. Done
 - Specialties and areas: add and remove. Done. The seed lists are placeholders.
 - Commission percentage (0 to 100, starts at 0). Done
-- All requests, read only, with a status filter. Done
+- All requests, read only, with a status filter (includes expired). Done
 - Complaints: view and mark as solved. Done

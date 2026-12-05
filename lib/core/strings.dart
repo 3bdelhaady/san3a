@@ -31,15 +31,18 @@ class S {
   static const statusInProgress = 'قيد التنفيذ';
   static const statusDone = 'تم التنفيذ';
   static const statusCancelled = 'ملغي';
+  static const statusExpired = 'منتهي الصلاحية';
 
   // Offer status
   static const offerPending = 'في الانتظار';
   static const offerAccepted = 'تم اختياره';
   static const offerRejected = 'غير مختار';
+  static const offerWithdrawn = 'تم سحبه';
 
   // Craftsman status
   static const craftsmanPending = 'قيد المراجعة';
   static const craftsmanApproved = 'معتمد';
+  static const craftsmanRejected = 'مرفوض';
   static const craftsmanSuspended = 'موقوف';
 
   // Payment

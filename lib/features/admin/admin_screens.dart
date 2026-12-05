@@ -131,6 +131,7 @@ class _AdminCraftsmenScreenState extends State<AdminCraftsmenScreen> {
             options: const {
               CraftsmanStatus.pending: S.craftsmanPending,
               CraftsmanStatus.approved: S.craftsmanApproved,
+              CraftsmanStatus.rejected: S.craftsmanRejected,
               CraftsmanStatus.suspended: S.craftsmanSuspended,
               null: S.all,
             },
@@ -150,6 +151,71 @@ class _AdminCraftsmenScreenState extends State<AdminCraftsmenScreen> {
                         _CraftsmanCard(craftsman: list[i]),
                   ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks for the rejection reason (required) and rejects the registration.
+Future<void> _rejectDialog(
+    BuildContext context, AppState state, Craftsman c) async {
+  final reason = TextEditingController();
+  String? error;
+  final done = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: const Text('رفض التسجيل',
+            style: TextStyle(fontWeight: FontWeight.w800)),
+        content: TextField(
+          key: const Key('reject-reason'),
+          controller: reason,
+          minLines: 2,
+          maxLines: 4,
+          decoration:
+              InputDecoration(hintText: 'سبب الرفض', errorText: error),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(S.cancel)),
+          TextButton(
+            key: const Key('reject-confirm'),
+            onPressed: () {
+              if (reason.text.trim().isEmpty) {
+                setState(() => error = 'اكتب سبب الرفض');
+                return;
+              }
+              state.rejectCraftsman(c.id, reason.text);
+              Navigator.pop(ctx, true);
+            },
+            child: const Text('رفض'),
+          ),
+        ],
+      ),
+    ),
+  );
+  // The controller is not disposed here: the dialog is still animating out.
+  if (done == true && context.mounted) {
+    showToast(context, 'تم رفض ${c.name}');
+  }
+}
+
+class _Doc extends StatelessWidget {
+  const _Doc(this.label, this.uploaded);
+  final String label;
+  final bool uploaded;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          const PhotoTile(size: 64),
+          const SizedBox(height: 4),
+          Text(uploaded ? label : '$label (ناقصة)',
+              style: const TextStyle(fontSize: 12)),
         ],
       ),
     );
@@ -183,6 +249,18 @@ class _CraftsmanCard extends StatelessWidget {
           InfoRow('الموبايل', c.phone),
           InfoRow('التخصصات', c.specialtyIds.map(state.specialtyName).join('، ')),
           InfoRow('المناطق', c.areaIds.map(state.areaName).join('، ')),
+          if (c.status == CraftsmanStatus.pending) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _Doc('صورة البطاقة', c.idPhotoUploaded),
+                const SizedBox(width: 10),
+                _Doc('صورة شخصية', c.personalPhotoUploaded),
+              ],
+            ),
+          ],
+          if (c.status == CraftsmanStatus.rejected)
+            InfoRow('سبب الرفض', c.rejectionReason ?? '-'),
           if (c.status == CraftsmanStatus.approved)
             InfoRow('المستحقات', money(c.dues)),
           const SizedBox(height: 10),
@@ -205,8 +283,7 @@ class _CraftsmanCard extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     key: Key('reject-${c.id}'),
-                    onPressed: () => state.setCraftsmanStatus(
-                        c.id, CraftsmanStatus.suspended),
+                    onPressed: () => _rejectDialog(context, state, c),
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                     child: const Text('رفض'),
                   ),
@@ -281,6 +358,7 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
               RequestStatus.inProgress: S.statusInProgress,
               RequestStatus.done: S.statusDone,
               RequestStatus.cancelled: S.statusCancelled,
+              RequestStatus.expired: S.statusExpired,
             },
             value: _filter,
             onChanged: (v) => setState(() => _filter = v),

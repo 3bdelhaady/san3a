@@ -4,11 +4,11 @@ library;
 
 enum Role { user, craftsman, admin }
 
-enum RequestStatus { open, inProgress, done, cancelled }
+enum RequestStatus { open, inProgress, done, cancelled, expired }
 
-enum OfferStatus { pending, accepted, rejected }
+enum OfferStatus { pending, accepted, rejected, withdrawn }
 
-enum CraftsmanStatus { pending, approved, suspended }
+enum CraftsmanStatus { pending, approved, rejected, suspended }
 
 enum PaymentMethod { cash, online }
 
@@ -47,18 +47,54 @@ class Craftsman {
     required this.status,
     this.jobsDone = 0,
     this.dues = 0,
+    this.rejectionReason,
+    this.idPhotoUploaded = true,
+    this.personalPhotoUploaded = true,
   });
 
   final String id;
-  final String name;
+  String name;
   final String phone;
-  final List<String> specialtyIds;
-  final List<String> areaIds;
+  List<String> specialtyIds;
+  List<String> areaIds;
   CraftsmanStatus status;
   int jobsDone;
 
   /// Outstanding commission the craftsman owes the platform (cash jobs).
   double dues;
+
+  /// Set by the admin when the registration is rejected.
+  String? rejectionReason;
+
+  /// Registration photos. Mock flags until Firebase Storage is added.
+  bool idPhotoUploaded;
+  bool personalPhotoUploaded;
+}
+
+/// A 1 to 5 star rating with an optional comment, given after a finished job.
+class Rating {
+  const Rating({
+    required this.id,
+    required this.requestId,
+    required this.fromRole,
+    required this.toId,
+    required this.stars,
+    required this.comment,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String requestId;
+
+  /// Who wrote it: [Role.user] rates the craftsman, [Role.craftsman] rates the
+  /// customer.
+  final Role fromRole;
+
+  /// Id of the rated craftsman or customer.
+  final String toId;
+  final int stars;
+  final String comment;
+  final DateTime createdAt;
 }
 
 class ServiceRequest {
@@ -74,7 +110,8 @@ class ServiceRequest {
     this.status = RequestStatus.open,
     this.acceptedOfferId,
     this.paymentMethod,
-  });
+    DateTime? openedAt,
+  }) : openedAt = openedAt ?? createdAt;
 
   final String id;
   final String userId;
@@ -84,6 +121,10 @@ class ServiceRequest {
   final String description;
   final int photoCount;
   final DateTime createdAt;
+
+  /// When the request was last opened (posted or reopened). The 7-day expiry
+  /// counts from here.
+  DateTime openedAt;
   RequestStatus status;
   String? acceptedOfferId;
   PaymentMethod? paymentMethod;

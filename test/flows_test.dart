@@ -4,16 +4,19 @@ import 'package:san3a/app.dart';
 import 'package:san3a/data/app_state.dart';
 import 'package:san3a/data/models.dart';
 
-Future<void> signIn(WidgetTester t, String enterKey) async {
+Future<void> signIn(WidgetTester t, String enterKey,
+    {String phone = '01012345678'}) async {
   await t.tap(find.byKey(Key(enterKey)));
   await t.pumpAndSettle();
-  await t.enterText(find.byKey(const Key('phone-field')), '01012345678');
+  await t.enterText(find.byKey(const Key('phone-field')), phone);
   await t.tap(find.byKey(const Key('send-code')));
   await t.pumpAndSettle();
   await t.enterText(find.byKey(const Key('otp-field')), '123456');
   await t.tap(find.byKey(const Key('verify-code')));
   await t.pumpAndSettle();
 }
+
+const craftsmanPhone = '01000000001';
 
 Widget app(AppState s) => San3aApp(state: s);
 
@@ -23,7 +26,7 @@ void main() {
   });
 
   testWidgets('app is Arabic and RTL', (t) async {
-    t.view.physicalSize = const Size(900, 1800);
+    t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     await t.pumpWidget(app(AppState()));
@@ -34,7 +37,7 @@ void main() {
   });
 
   testWidgets('phone screen rejects an invalid number', (t) async {
-    t.view.physicalSize = const Size(900, 1800);
+    t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     await t.pumpWidget(app(AppState()));
@@ -50,7 +53,7 @@ void main() {
 
   testWidgets('user: sign in, pick an offer, payment online is disabled',
       (t) async {
-    t.view.physicalSize = const Size(900, 1800);
+    t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     final s = AppState();
@@ -73,7 +76,7 @@ void main() {
   });
 
   testWidgets('user: post a new request', (t) async {
-    t.view.physicalSize = const Size(900, 2400);
+    t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     final s = AppState();
@@ -112,13 +115,13 @@ void main() {
   });
 
   testWidgets('craftsman: incoming list is filtered, send an offer', (t) async {
-    t.view.physicalSize = const Size(900, 2000);
+    t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     final s = AppState();
     await t.pumpWidget(app(s));
     await t.pumpAndSettle();
-    await signIn(t, 'enter-craftsman');
+    await signIn(t, 'enter-craftsman', phone: craftsmanPhone);
 
     expect(find.byKey(const Key('incoming-r4')), findsOneWidget);
     expect(find.byKey(const Key('incoming-r6')), findsNothing);
@@ -135,14 +138,14 @@ void main() {
   });
 
   testWidgets('craftsman: my work shows the dues balance', (t) async {
-    t.view.physicalSize = const Size(900, 2000);
+    t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     final s = AppState();
-    s.me.dues = 35;
+    s.craftsman('c1').dues = 35;
     await t.pumpWidget(app(s));
     await t.pumpAndSettle();
-    await signIn(t, 'enter-craftsman');
+    await signIn(t, 'enter-craftsman', phone: craftsmanPhone);
     await t.tap(find.text('عملي').last);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('dues-card')), findsOneWidget);
@@ -151,7 +154,7 @@ void main() {
 
   testWidgets('admin: approve a craftsman and change the commission',
       (t) async {
-    t.view.physicalSize = const Size(900, 2000);
+    t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     final s = AppState();
@@ -180,7 +183,7 @@ void main() {
   });
 
   testWidgets('sign out returns to the welcome screen', (t) async {
-    t.view.physicalSize = const Size(900, 1800);
+    t.view.physicalSize = const Size(900, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     final s = AppState();
@@ -193,5 +196,164 @@ void main() {
     await t.tap(find.byKey(const Key('logout')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('enter-user')), findsOneWidget);
+  });
+
+  testWidgets('craftsman signup: new number registers and waits for approval',
+      (t) async {
+    t.view.physicalSize = const Size(900, 3200);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final s = AppState();
+    await t.pumpWidget(app(s));
+    await t.pumpAndSettle();
+    await signIn(t, 'enter-craftsman', phone: '01199999999');
+    expect(find.byKey(const Key('signup-submit')), findsOneWidget);
+
+    // Incomplete form: nothing is created.
+    final before = s.craftsmen.length;
+    await t.tap(find.byKey(const Key('signup-submit')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('signup-error')), findsOneWidget);
+    expect(s.craftsmen.length, before);
+
+    await t.enterText(find.byKey(const Key('signup-name')), 'سامي محمود');
+    await t.tap(find.byKey(const Key('signup-specialty-s3')));
+    await t.tap(find.byKey(const Key('signup-area-a1')));
+    await t.tap(find.byKey(const Key('signup-id-photo')));
+    await t.tap(find.byKey(const Key('signup-personal-photo')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('signup-submit')));
+    await t.pumpAndSettle();
+
+    expect(s.craftsmen.length, before + 1);
+    expect(s.currentCraftsman!.status, CraftsmanStatus.pending);
+    expect(find.byKey(const Key('status-title')), findsOneWidget);
+    // A pending craftsman cannot reach the requests.
+    expect(find.byKey(const Key('incoming-r4')), findsNothing);
+  });
+
+  testWidgets('rejected craftsman sees the reason and can resubmit', (t) async {
+    t.view.physicalSize = const Size(900, 3200);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final s = AppState();
+    await t.pumpWidget(app(s));
+    await t.pumpAndSettle();
+    await signIn(t, 'enter-craftsman', phone: '01000000005'); // c5 rejected
+    expect(find.byKey(const Key('rejection-reason')), findsOneWidget);
+    expect(find.textContaining('صورة البطاقة غير واضحة'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('resubmit')));
+    await t.pumpAndSettle();
+    // Prefilled from the earlier submission.
+    expect(find.text('إبراهيم فتحي'), findsOneWidget);
+    await t.tap(find.byKey(const Key('signup-submit')));
+    await t.pumpAndSettle();
+    expect(s.craftsman('c5').status, CraftsmanStatus.pending);
+    expect(s.craftsman('c5').rejectionReason, isNull);
+    expect(find.byKey(const Key('status-title')), findsOneWidget);
+  });
+
+  testWidgets('admin rejects a registration only with a reason', (t) async {
+    t.view.physicalSize = const Size(900, 3200);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final s = AppState();
+    await t.pumpWidget(app(s));
+    await t.pumpAndSettle();
+    await signIn(t, 'enter-admin');
+    await t.tap(find.text('الصنايعية').last);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('reject-c4')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('reject-confirm')));
+    await t.pumpAndSettle();
+    expect(s.craftsman('c4').status, CraftsmanStatus.pending);
+    await t.enterText(find.byKey(const Key('reject-reason')), 'البيانات ناقصة');
+    await t.tap(find.byKey(const Key('reject-confirm')));
+    await t.pumpAndSettle();
+    expect(s.craftsman('c4').status, CraftsmanStatus.rejected);
+    expect(s.craftsman('c4').rejectionReason, 'البيانات ناقصة');
+  });
+
+  testWidgets('customer rates the craftsman after a finished job', (t) async {
+    t.view.physicalSize = const Size(900, 3200);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final s = AppState();
+    await t.pumpWidget(app(s));
+    await t.pumpAndSettle();
+    await signIn(t, 'enter-user');
+    await t.tap(find.byKey(const Key('request-card-r3'))); // done job, c3
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('rate-craftsman')));
+    await t.pumpAndSettle();
+
+    // No stars chosen: not saved.
+    await t.tap(find.byKey(const Key('rating-submit')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('rating-error')), findsOneWidget);
+    expect(s.ratingBy('r3', Role.user), isNull);
+
+    await t.tap(find.byKey(const Key('star-4')));
+    await t.enterText(find.byKey(const Key('rating-comment')), 'شغل كويس');
+    await t.tap(find.byKey(const Key('rating-submit')));
+    await t.pumpAndSettle();
+    final given = s.ratingBy('r3', Role.user)!;
+    expect(given.stars, 4);
+    expect(given.comment, 'شغل كويس');
+    expect(find.byKey(const Key('my-rating')), findsOneWidget);
+  });
+
+  testWidgets('offer card shows the craftsman average and count', (t) async {
+    t.view.physicalSize = const Size(900, 3200);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final s = AppState();
+    await t.pumpWidget(app(s));
+    await t.pumpAndSettle();
+    await signIn(t, 'enter-user');
+    await t.tap(find.byKey(const Key('request-card-r1')));
+    await t.pumpAndSettle();
+    // c2: 5, 5, 4 -> 4.7 with 3 ratings.
+    expect(find.text('4.7'), findsOneWidget);
+    expect(find.text('(3 تقييم)'), findsOneWidget);
+  });
+
+  testWidgets('craftsman withdraws his offer before selection', (t) async {
+    t.view.physicalSize = const Size(900, 3200);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final s = AppState();
+    await t.pumpWidget(app(s));
+    await t.pumpAndSettle();
+    await signIn(t, 'enter-craftsman', phone: craftsmanPhone);
+    await t.tap(find.byKey(const Key('incoming-r1'))); // c1 already offered
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('withdraw-offer')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('سحب العرض').last);
+    await t.pumpAndSettle();
+    expect(s.offer('o2').status, OfferStatus.withdrawn);
+    // The offer form is back, so he can send a new one.
+    expect(find.byKey(const Key('send-offer')), findsOneWidget);
+  });
+
+  testWidgets('expired request shows a badge and reopens with one tap',
+      (t) async {
+    t.view.physicalSize = const Size(900, 3200);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final s = AppState();
+    await t.pumpWidget(app(s));
+    await t.pumpAndSettle();
+    await signIn(t, 'enter-user');
+    await t.tap(find.byKey(const Key('request-card-r8'))); // 9 days old
+    await t.pumpAndSettle();
+    expect(find.text('منتهي الصلاحية'), findsWidgets);
+    await t.tap(find.byKey(const Key('reopen-request')));
+    await t.pumpAndSettle();
+    expect(s.request('r8').status, RequestStatus.open);
+    expect(find.byKey(const Key('reopen-request')), findsNothing);
   });
 }

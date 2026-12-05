@@ -24,6 +24,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    // Signing out (or a status change) rebuilds this tab once before the
+    // router leaves it.
+    if (state.currentCraftsman == null) return const SizedBox.shrink();
     final me = state.me;
     final list =
         state.incomingRequests(specialtyId: _specialtyId, areaId: _areaId);
@@ -222,6 +225,30 @@ class _CraftsmanRequestScreenState extends State<CraftsmanRequestScreen> {
               icon: const Icon(Icons.chat_bubble_outline, size: 20),
               label: const Text('محادثة مع العميل'),
             ),
+            if (mine.status == OfferStatus.pending &&
+                r.status == RequestStatus.open) ...[
+              const SizedBox(height: 10),
+              OutlinedButton(
+                key: const Key('withdraw-offer'),
+                onPressed: () async {
+                  final ok = await confirmDialog(context,
+                      title: 'سحب العرض',
+                      body:
+                          'هيتشال عرضك من الطلب. تقدر تبعت عرض جديد بعدها طالما الطلب لسه مفتوح.',
+                      yes: 'سحب العرض');
+                  if (ok && context.mounted) {
+                    state.withdrawOffer(mine.id);
+                    showToast(context, 'تم سحب عرضك');
+                  }
+                },
+                child: const Text('سحب العرض'),
+              ),
+            ],
+            if (mine.status == OfferStatus.accepted &&
+                r.status == RequestStatus.done) ...[
+              const SizedBox(height: 10),
+              _RateCustomer(requestId: r.id),
+            ],
           ] else if (r.status == RequestStatus.open) ...[
             const SectionTitle('ابعت عرض سعر'),
             Form(
@@ -286,6 +313,7 @@ class MyWorkScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    if (state.currentCraftsman == null) return const SizedBox.shrink();
     final me = state.me;
     final offers = state.myOffers;
     final active = offers
@@ -337,6 +365,18 @@ class MyWorkScreen extends StatelessWidget {
               Expanded(child: _Stat('${pending.length}', 'عرض في الانتظار')),
             ],
           ),
+          const SizedBox(height: 10),
+          AppCard(
+            child: Row(
+              children: [
+                const Text('تقييمك'),
+                const Spacer(),
+                RatingSummary(
+                    average: state.craftsmanRating(me.id).average,
+                    count: state.craftsmanRating(me.id).count),
+              ],
+            ),
+          ),
           SectionTitle('شغل قيد التنفيذ (${active.length})'),
           if (active.isEmpty)
             const InfoNote('مفيش شغل قيد التنفيذ دلوقتي.')
@@ -379,6 +419,35 @@ class MyWorkScreen extends StatelessWidget {
 
 String formatPercent(double p) =>
     '${p == p.roundToDouble() ? p.toStringAsFixed(0) : p.toString()}%';
+
+/// Craftsman side of the rating: rate the customer once the job is done.
+class _RateCustomer extends StatelessWidget {
+  const _RateCustomer({required this.requestId});
+  final String requestId;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final given = state.ratingBy(requestId, Role.craftsman);
+    if (given != null) {
+      return AppCard(
+        key: const Key('my-rating'),
+        child: Row(
+          children: [
+            const Text('تقييمك للعميل'),
+            const Spacer(),
+            StarRow(given.stars),
+          ],
+        ),
+      );
+    }
+    return FilledButton(
+      key: const Key('rate-customer'),
+      onPressed: () => context.push(Routes.rate(requestId)),
+      child: const Text('قيّم العميل'),
+    );
+  }
+}
 
 class _Stat extends StatelessWidget {
   const _Stat(this.value, this.label);

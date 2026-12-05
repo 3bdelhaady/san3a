@@ -12,6 +12,7 @@ class MockData {
     required this.messages,
     required this.complaints,
     required this.ledger,
+    required this.ratings,
   });
 
   final List<Specialty> specialties;
@@ -22,6 +23,7 @@ class MockData {
   final List<ChatMessage> messages;
   final List<Complaint> complaints;
   final List<LedgerEntry> ledger;
+  final List<Rating> ratings;
 
   static MockData build(DateTime now) {
     DateTime ago({int minutes = 0, int hours = 0, int days = 0}) => now
@@ -89,7 +91,8 @@ class MockData {
         phone: '01000000005',
         specialtyIds: ['s4', 's7'],
         areaIds: ['a3', 'a5'],
-        status: CraftsmanStatus.pending,
+        status: CraftsmanStatus.rejected,
+        rejectionReason: 'صورة البطاقة غير واضحة، ارفع صورة أوضح.',
       ),
     ];
 
@@ -129,6 +132,17 @@ class MockData {
         status: RequestStatus.done,
         acceptedOfferId: 'o5',
         paymentMethod: PaymentMethod.cash,
+      ),
+      // Open for 9 days with nobody picked: expires when the store loads.
+      ServiceRequest(
+        id: 'r8',
+        userId: 'u1',
+        userName: 'طالب جامعة قنا',
+        specialtyId: 's3',
+        areaId: 'a1',
+        description: 'تركيب رف خشب في الغرفة.',
+        photoCount: 0,
+        createdAt: ago(days: 9),
       ),
       // Requests of other users, seen by craftsmen.
       ServiceRequest(
@@ -260,7 +274,28 @@ class MockData {
       ),
     ];
 
+    Rating r(String id, String to, int stars, String comment, int days) =>
+        Rating(
+          id: id,
+          requestId: 'old-$id',
+          fromRole: Role.user,
+          toId: to,
+          stars: stars,
+          comment: comment,
+          createdAt: ago(days: days),
+        );
+
+    final ratings = <Rating>[
+      r('g1', 'c1', 5, 'شغل نضيف وملتزم بالميعاد.', 20),
+      r('g2', 'c1', 4, '', 14),
+      r('g3', 'c2', 5, 'ممتاز.', 30),
+      r('g4', 'c2', 5, '', 25),
+      r('g5', 'c2', 4, 'اتأخر شوية بس الشغل كويس.', 12),
+      r('g6', 'c3', 4, '', 9),
+    ];
+
     return MockData(
+      ratings: ratings,
       specialties: specialties,
       areas: areas,
       craftsmen: craftsmen,

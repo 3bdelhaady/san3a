@@ -31,7 +31,16 @@ flutter run                  # choose an Android or iOS device
 flutter run -d chrome        # quick look in a browser
 ```
 
-Mock sign-in: pick a role on the first screen, enter any valid Egyptian mobile number (for example `01012345678`), then any 6-digit code. The mock user and the mock craftsman (plumbing and electrical) are fixed identities.
+Mock sign-in: pick a role on the first screen, enter an Egyptian mobile number, then any 6-digit code.
+
+| Role | Phone | Result |
+| --- | --- | --- |
+| User | any valid number, for example `01012345678` | the fixed mock customer |
+| Craftsman | `01000000001` | approved craftsman (plumbing, electrical) |
+| Craftsman | `01000000004` | registration pending approval |
+| Craftsman | `01000000005` | registration rejected, with a reason, can resubmit |
+| Craftsman | any other number | new craftsman, starts the registration form |
+| Admin | any valid number | admin area |
 
 ## Check
 
@@ -60,3 +69,5 @@ flutter test tool/screenshots_test.dart
 | --- | --- | --- |
 | ![welcome](docs/screenshots/01-welcome.png) | ![requests](docs/screenshots/04-user-requests.png) | ![offers](docs/screenshots/05-user-offers.png) |
 | ![craftsman](docs/screenshots/07-craftsman-incoming.png) | ![work](docs/screenshots/09-craftsman-work.png) | ![admin](docs/screenshots/10-admin-dashboard.png) |
+| ![signup](docs/screenshots/13-craftsman-signup.png) | ![rejected](docs/screenshots/14-craftsman-rejected.png) | ![rating](docs/screenshots/15-rating.png) |
+| ![expired](docs/screenshots/16-request-expired.png) | | |
