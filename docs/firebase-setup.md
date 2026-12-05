@@ -72,3 +72,22 @@ Or paste the file contents in the console under Firestore > Rules. The queries i
 1. In the Firebase console add an iOS app with bundle id `com.san3a.app`.
 2. Download `GoogleService-Info.plist` and add it to `ios/Runner/` in Xcode (target Runner).
 3. Phone sign-in on iOS needs the app's reverse client id as a URL scheme (`REVERSED_CLIENT_ID` from the plist, Runner > Info > URL Types) and push notifications set up with an APNs key uploaded in Firebase (Project settings > Cloud Messaging). Without APNs, Firebase falls back to a reCAPTCHA page.
+
+## SMS region policy
+
+Firebase blocks SMS to regions that are not allowed. If sign-in fails with
+`auth/operation-not-allowed`, open Authentication > Settings > SMS region
+policy and allow Egypt.
+
+## Reading sign-in errors
+
+Debug builds show the raw error code under the Arabic message:
+
+- `auth/...` while sending the code: SMS problem (region policy, SHA-1, phone
+  sign-in disabled).
+- `auth/...` after typing the code: the code was rejected.
+- `firestore/permission-denied` or `firestore/not-found` right after a correct
+  code: sign-in worked, but the user record could not be read or created.
+  Deploy `firestore.rules` and make sure the Firestore database exists.
+
+Release builds show the Arabic message only.

@@ -8,8 +8,12 @@ import 'dart:async';
 
 /// A failure with a message that is safe to show to the person (Arabic).
 class BackendException implements Exception {
-  BackendException(this.message);
+  BackendException(this.message, {this.code});
   final String message;
+
+  /// The raw error code of the service (for example `auth/invalid-phone-number`
+  /// or `firestore/permission-denied`). Shown in debug builds only.
+  final String? code;
   @override
   String toString() => message;
 }
@@ -132,6 +136,10 @@ class InMemoryBackend implements Backend {
   String? _phone;
   String? _pendingPhone;
 
+  /// Test hooks: make a step fail with this error.
+  BackendException? failSendCode;
+  BackendException? failGetDoc;
+
   /// Another device on the same database.
   InMemoryBackend session() => InMemoryBackend._shared(_db);
 
@@ -158,7 +166,11 @@ class InMemoryBackend implements Backend {
   String? get currentPhone => _phone;
 
   @override
-  Future<void> sendCode(String phoneE164) async => _pendingPhone = phoneE164;
+  Future<void> sendCode(String phoneE164) async {
+    final f = failSendCode;
+    if (f != null) throw f;
+    _pendingPhone = phoneE164;
+  }
 
   @override
   Future<void> confirmCode(String code) async {
@@ -182,6 +194,8 @@ class InMemoryBackend implements Backend {
 
   @override
   Future<Map<String, dynamic>?> getDoc(String path) async {
+    final f = failGetDoc;
+    if (f != null) throw f;
     final d = _db.docs[path];
     return d == null ? null : {...d, 'id': path.split('/').last};
   }

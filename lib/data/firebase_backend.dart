@@ -28,7 +28,10 @@ class FirebaseBackend implements Backend {
   @override
   String? get currentPhone => _auth.currentUser?.phoneNumber;
 
-  String _message(FirebaseAuthException e) {
+  String _message(
+    FirebaseAuthException e, {
+    String fallback = 'تعذّر تأكيد الكود. جرّب تاني.',
+  }) {
     switch (e.code) {
       case 'invalid-phone-number':
         return 'رقم الموبايل غير صحيح.';
@@ -43,9 +46,14 @@ class FirebaseBackend implements Backend {
       case 'network-request-failed':
         return 'مفيش اتصال بالإنترنت.';
       case 'operation-not-allowed':
-        return 'تسجيل الدخول بالموبايل مش مفعّل بعد.';
+        return 'إرسال الرسائل لمصر مش مفعّل في Firebase (سياسة منطقة الرسائل أو تسجيل الموبايل).';
+      case 'missing-client-identifier':
+      case 'invalid-app-credential':
+      case 'app-not-authorized':
+      case 'captcha-check-failed':
+        return 'التطبيق مش مسجّل كويس في Firebase (بصمة SHA-1).';
       default:
-        return 'حصلت مشكلة في تسجيل الدخول. جرّب تاني.';
+        return fallback;
     }
   }
 
@@ -65,7 +73,12 @@ class FirebaseBackend implements Backend {
       },
       verificationFailed: (e) {
         if (!done.isCompleted) {
-          done.completeError(BackendException(_message(e)));
+          done.completeError(
+            BackendException(
+              _message(e, fallback: 'تعذّر إرسال كود الرسالة.'),
+              code: 'auth/${e.code}',
+            ),
+          );
         }
       },
       codeSent: (id, token) {
@@ -87,7 +100,7 @@ class FirebaseBackend implements Backend {
         PhoneAuthProvider.credential(verificationId: id, smsCode: code),
       );
     } on FirebaseAuthException catch (e) {
-      throw BackendException(_message(e));
+      throw BackendException(_message(e), code: 'auth/${e.code}');
     }
   }
 
@@ -104,8 +117,12 @@ class FirebaseBackend implements Backend {
 
   @override
   Future<Map<String, dynamic>?> getDoc(String path) async {
-    final d = await _db.doc(path).get();
-    return d.exists ? _withId(d) : null;
+    try {
+      final d = await _db.doc(path).get();
+      return d.exists ? _withId(d) : null;
+    } on FirebaseException catch (e) {
+      throw BackendException('', code: 'firestore/${e.code}');
+    }
   }
 
   @override
@@ -162,7 +179,7 @@ class FirebaseBackend implements Backend {
   }
 
   @override
-  Future<void> commit(List<WriteOp> ops) {
+  Future<void> commit(List<WriteOp> ops) async {
     final batch = _db.batch();
     for (final op in ops) {
       final ref = _db.doc(op.path);
@@ -175,6 +192,10 @@ class FirebaseBackend implements Backend {
       op.arrayUnions.forEach((k, v) => data[k] = FieldValue.arrayUnion(v));
       batch.set(ref, data, SetOptions(merge: true));
     }
-    return batch.commit();
+    try {
+      await batch.commit();
+    } on FirebaseException catch (e) {
+      throw BackendException('', code: 'firestore/${e.code}');
+    }
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 
 import 'backend.dart';
@@ -161,6 +162,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The message for a failure. Debug builds add the raw error code on a
+  /// second line so a failure can be diagnosed from the screen.
+  static String _failure(String message, Object e) {
+    final code = e is BackendException ? e.code : 'error/${e.runtimeType}';
+    return kDebugMode && code != null ? '$message\n($code)' : message;
+  }
+
   /// Sends the phone code. Returns a message to show when it failed.
   Future<String?> sendCode(Role r, String phoneNumber) async {
     // The role is only a hint for a new account: admins are made by hand in
@@ -171,10 +179,12 @@ class AppState extends ChangeNotifier {
     try {
       await backend.sendCode(_e164(phoneNumber));
       return null;
-    } on BackendException catch (e) {
-      return e.message;
-    } catch (_) {
-      return 'تعذّر إرسال الكود. جرّب تاني.';
+    } catch (e) {
+      // Failure 1: the SMS was not sent.
+      final m = e is BackendException && e.message.isNotEmpty
+          ? e.message
+          : 'تعذّر إرسال كود الرسالة.';
+      return _failure(m, e);
     }
   }
 
@@ -193,10 +203,12 @@ class AppState extends ChangeNotifier {
     try {
       await backend.confirmCode(code);
       return null;
-    } on BackendException catch (e) {
-      return e.message;
-    } catch (_) {
-      return 'تعذّر تأكيد الكود. جرّب تاني.';
+    } catch (e) {
+      // Failure 2: the code was rejected.
+      final m = e is BackendException && e.message.isNotEmpty
+          ? e.message
+          : 'الكود مرفوض أو تعذّر تأكيده. جرّب تاني.';
+      return _failure(m, e);
     }
   }
 
@@ -258,10 +270,15 @@ class AppState extends ChangeNotifier {
       phone = rec['phone'] as String?;
       currentCraftsmanId = role == Role.craftsman ? id : null;
       _startListening();
-    } catch (_) {
+    } catch (e) {
+      // Failure 3: the code was accepted, but the user record could not be
+      // read or created (for example the Firestore rules are not deployed).
       await backend.signOut();
       _clearSession();
-      notice = 'تعذّر فتح حسابك. اتأكد من الاتصال وجرّب تاني.';
+      notice = _failure(
+        'الكود اتأكد لكن تعذّر فتح حسابك على قاعدة البيانات. ممكن القواعد لسه ما اتنشرتش.',
+        e,
+      );
     }
     booting = false;
     notifyListeners();

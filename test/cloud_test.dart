@@ -288,4 +288,46 @@ void main() {
       expect(painter.messages, isEmpty);
     });
   });
+
+  group('sign-in failures are told apart', () {
+    test('SMS not sent shows the code', () async {
+      db.failSendCode = BackendException(
+        'تعذّر إرسال كود الرسالة.',
+        code: 'auth/operation-not-allowed',
+      );
+      final s = AppState(backend: db);
+      await pumpEventQueue();
+      final m = await s.sendCode(Role.user, '01000000001');
+      expect(m, contains('تعذّر إرسال'));
+      expect(m, contains('auth/operation-not-allowed'));
+    });
+
+    test('rejected code shows the code', () async {
+      final s = AppState(backend: db);
+      await pumpEventQueue();
+      await s.sendCode(Role.user, '01000000001');
+      final m = await s.verifyCode(
+        '000000',
+        role: Role.user,
+        phone: '01000000001',
+      );
+      expect(m, contains('الكود'));
+    });
+
+    test('user record failure is its own message', () async {
+      final s = AppState(backend: db);
+      await pumpEventQueue();
+      await s.sendCode(Role.user, '01000000001');
+      db.failGetDoc = BackendException('', code: 'firestore/permission-denied');
+      await s.verifyCode(
+        InMemoryBackend.validCode,
+        role: Role.user,
+        phone: '01000000001',
+      );
+      await pumpEventQueue();
+      expect(s.notice, contains('تعذّر فتح حسابك'));
+      expect(s.notice, contains('firestore/permission-denied'));
+      expect(db.currentUid, isNull);
+    });
+  });
 }
