@@ -120,8 +120,6 @@ void main() {
       var cur = '';
       final old = FlutterError.onError;
       FlutterError.onError = (d) {
-        // Tearing the old app down rebuilds its last screen without an account.
-        if (cur == 'swap') return;
         final text = d.toString();
         final m = RegExp(r'overflowed by [\d.]+ pixels on the \w+')
             .firstMatch(text);

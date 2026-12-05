@@ -50,7 +50,9 @@ class _RatingScreenState extends State<RatingScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final role = state.role!;
+    final role = state.role;
+    // Signed out while this screen was open: the router is leaving it.
+    if (role == null) return const Scaffold();
     final req = state.request(widget.requestId);
     final accepted = state.offer(req.acceptedOfferId!);
     final aboutName = role == Role.user
